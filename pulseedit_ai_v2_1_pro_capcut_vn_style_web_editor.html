@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PulseEdit AI — CapCut &amp; VN Style AI Video Editor</title>
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cinzel', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-main: #f4f4f7;
+      --bg-panel: #ffffff;
+      --bg-card: #f1f5f9;
+      --bg-input: #ffffff;
+      --border-col: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+    html.dark {
+      --bg-main: #09090d;
+      --bg-panel: #12121a;
+      --bg-card: #1a1a25;
+      --bg-input: #0b0b12;
+      --border-col: #272738;
+      --text-main: #f4f4f5;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .surf-panel { background-color: var(--bg-panel); border-color: var(--border-col); }
+    .surf-card { background-color: var(--bg-card); border-color: var(--border-col); }
+    .surf-input { background-color: var(--bg-input); border-color: var(--border-col); color: var(--text-main); }
+    .txt-muted { color: var(--text-muted); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.35); border-radius: 999px; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(100, 116, 139, 0.3);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #06b6d4;
+      cursor: pointer;
+      border: 2px solid var(--bg-panel);
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.55);
+    }
+    .tab-active {
+      color: #06b6d4;
+      border-bottom: 2px solid #06b6d4;
+      font-weight: 700;
+    }
+    .clip-selected {
+      box-shadow: 0 0 0 2px #06b6d4, 0 4px 14px rgba(6, 182, 212, 0.4);
+    }
+    .nav-active {
+      background: linear-gradient(135deg, rgba(124,58,237,0.22), rgba(6,182,212,0.18));
+      color: #06b6d4;
+      border-color: rgba(6,182,212,0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none transition-colors duration-200">
+
+  <!-- ==================== TOP DISMISSIBLE NOTIFICATION BAR ==================== -->
+  <div id="notif-stack" class="fixed top-2 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 w-[92vw] max-w-md pointer-events-none"></div>
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <header class="sticky top-0 z-40 surf-panel border-b px-2.5 sm:px-3 py-2 flex flex-wrap items-center justify-between gap-2 backdrop-blur-md">
+    <!-- Dynamic Brand -->
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center shadow-md shrink-0">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <div class="leading-tight">
+        <div class="flex items-center gap-1.5">
+          <span id="brand-header-name" class="font-extrabold text-sm sm:text-base tracking-tight">PulseEdit AI</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">v2.1</span>
+        </div>
+        <p id="env-status-sub" class="text-[10px] txt-muted hidden sm:block">CapCut &amp; VN AI Studio</p>
+      </div>
+    </div>
+
+    <!-- Page Switcher (Home / Studio / Defaults) -->
+    <div class="flex items-center gap-1 text-xs font-semibold">
+      <button onclick="switchPage('home')" id="nav-home" class="px-2.5 py-1.5 rounded-lg border border-transparent hover:border-cyan-500/30 transition">Home</button>
+      <button onclick="switchPage('studio')" id="nav-studio" class="px-2.5 py-1.5 rounded-lg border border-transparent nav-active transition">Studio</button>
+      <button onclick="switchPage('defaults')" id="nav-defaults" class="px-2.5 py-1.5 rounded-lg border border-transparent hover:border-cyan-500/30 transition">Defaults</button>
+    </div>
+
+    <!-- Global Quick Actions -->
+    <div class="flex items-center gap-1.5">
+      <button onclick="copyMainGeminiPrompt()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-violet-600/20 text-violet-400 border border-violet-500/40 hover:bg-violet-600/35 transition flex items-center gap-1" title="Copy 2-Phase + Multi-Batch Hold Gemini Web Prompt">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+        <span class="hidden sm:inline">Main Prompt</span>
+        <span class="sm:hidden">Prompt</span>
+      </button>
+
+      <button onclick="toggleMemoryMode()" id="btn-mem-mode" class="px-2 py-1.5 rounded-lg text-[11px] font-bold surf-card border text-emerald-400 flex items-center gap-1" title="Toggle Eco RAM vs HD Mode">
+        <span id="mem-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span id="mem-mode-label">Eco</span>
+      </button>
+
+      <button onclick="freeMemoryCache()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold surf-card border hover:border-cyan-500/40" title="Free unused RAM buffers">RAM</button>
+
+      <button onclick="toggleTheme()" id="btn-theme" class="p-1.5 rounded-lg surf-card border hover:border-cyan-500/40" title="Toggle Light / Dark Mode">
+        <svg id="icon-sun" class="w-4 h-4 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <svg id="icon-moon" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      </button>
+
+      <button onclick="openPreflightModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-cyan-500 hover:brightness-110 shadow-md flex items-center gap-1 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Export</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: HOME (DRAFTS & CRASH RECOVERY) ==================== -->
+  <section id="page-home" class="hidden flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-5">
+    <!-- Crash Recovery Banner -->
+    <div id="crash-recovery-banner" class="hidden p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-amber-400">Unsaved Session Recovered</h3>
+        <p id="crash-recovery-info" class="text-xs txt-muted mt-0.5">Your last editing session was auto-saved before refresh or memory reset.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="restoreCrashBackup()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black hover:brightness-110">Restore Session</button>
+        <button onclick="dismissCrashBackup()" class="px-3 py-1.5 rounded-lg text-xs font-semibold surf-card border">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Hero Quick Launch -->
+    <div class="surf-panel border rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Welcome to <span id="home-brand-name" class="text-cyan-400">PulseEdit AI</span></h1>
+        <p class="text-xs sm:text-sm txt-muted mt-1">Watermark-free CapCut &amp; VN style AI video studio. Auto-saves drafts locally via IndexedDB.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="createNewBlankProject()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-cyan-500 hover:brightness-110 shadow">+ New Project</button>
+        <button onclick="loadDemoKit(); switchPage('studio');" class="px-4 py-2 rounded-xl text-xs font-bold surf-card border hover:border-cyan-500/50">Load Demo Kit</button>
+        <button onclick="saveCurrentDraft()" class="px-4 py-2 rounded-xl text-xs font-bold surf-card border text-emerald-400 hover:border-emerald-500/50">Save Current Draft</button>
+      </div>
+    </div>
+
+    <!-- Saved Drafts Grid -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider txt-muted">Saved Local Drafts (IndexedDB)</h2>
+        <span id="draft-count-label" class="text-xs font-mono txt-muted">0 drafts</span>
+      </div>
+      <div id="drafts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 2: STUDIO EDITOR ==================== -->
+  <main id="page-studio" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / CENTER: PREVIEW STAGE + MULTI-TRACK TIMELINE -->
+    <section class="flex-1 flex flex-col min-w-0 border-b lg:border-b-0 lg:border-r border-[var(--border-col)]">
+
+      <!-- PREVIEW STAGE -->
+      <div class="relative flex-1 min-h-[270px] sm:min-h-[340px] bg-[#060609] flex flex-col items-center justify-between p-2.5 sm:p-3 gap-2">
+        <!-- Aspect Ratio & Lock Floating Pill -->
+        <div class="w-full max-w-2xl flex items-center justify-between gap-2 z-20">
+          <div class="flex items-center bg-black/70 border border-zinc-800 rounded-lg p-0.5 text-[11px] font-bold">
+            <button onclick="setAspectRatio('9:16')" id="ar-9-16" class="ar-btn px-2 py-1 rounded text-zinc-400 hover:text-white">9:16</button>
+            <button onclick="setAspectRatio('1:1')" id="ar-1-1" class="ar-btn px-2 py-1 rounded text-zinc-400 hover:text-white">1:1</button>
+            <button onclick="setAspectRatio('16:9')" id="ar-16-9" class="ar-btn px-2 py-1 rounded text-zinc-400 hover:text-white">16:9</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="res-badge" class="text-[10px] font-mono px-2 py-1 rounded bg-black/70 text-zinc-300 border border-zinc-800">720×720 • 30fps</span>
+            <button onclick="toggleScreenLock()" id="btn-screen-lock" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-black/70 border border-zinc-700 text-zinc-300 hover:border-cyan-400 flex items-center gap-1" title="Lock screen to prevent accidental image drag or clip reorder">
+              <span id="lock-icon">🔓</span>
+              <span id="lock-label" class="hidden sm:inline">Unlocked</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Wrapper -->
+        <div id="stage-container" class="relative flex-1 min-h-0 flex items-center justify-center w-full max-h-[40vh] lg:max-h-[48vh] overflow-hidden">
+          <canvas id="preview-canvas" class="rounded-lg shadow-2xl border border-zinc-800 bg-black max-w-full max-h-full object-contain cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+          <!-- Floating Center Play Button -->
+          <button onclick="event.stopPropagation(); togglePlay()" id="stage-play-overlay" class="absolute z-20 flex items-center gap-2 px-5 py-2.5 rounded-full bg-black/75 hover:bg-violet-600/90 text-white border border-cyan-400/60 shadow-2xl backdrop-blur-md transition active:scale-95">
+            <svg class="w-5 h-5 text-cyan-300" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span class="text-xs font-extrabold uppercase tracking-wide">Play</span>
+          </button>
+
+          <!-- Empty State -->
+          <div id="stage-empty" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center text-center p-4 bg-black/80 rounded-lg">
+            <p class="text-sm font-semibold text-zinc-200 mb-2">Timeline is empty</p>
+            <button onclick="loadDemoKit()" class="px-4 py-2 rounded-lg text-xs font-bold bg-violet-600 text-white">Load Demo Kit</button>
+          </div>
+        </div>
+
+        <!-- Pinned Transport Bar -->
+        <div class="relative z-20 shrink-0 w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 surf-panel border rounded-xl px-2.5 py-1.5">
+          <div class="flex items-center gap-1.5">
+            <button onclick="jumpToStart()" class="p-1.5 rounded-lg hover:bg-cyan-500/15" title="Jump to Start">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button onclick="togglePlay()" id="btn-play" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 text-black font-extrabold text-xs flex items-center gap-1.5 shadow">
+              <svg id="icon-play" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icon-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="label-play">Play</span>
+            </button>
+            <div class="ml-1 font-mono text-xs">
+              <span id="time-current" class="text-cyan-400 font-bold">00:00.00</span>
+              <span class="txt-muted"> / </span>
+              <span id="time-total" class="txt-muted">00:00.00</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button onclick="undoState()" class="px-2 py-1 rounded-lg text-[11px] font-bold surf-card border hover:border-cyan-500/40" title="Undo (Ctrl+Z)">↶</button>
+            <button onclick="redoState()" class="px-2 py-1 rounded-lg text-[11px] font-bold surf-card border hover:border-cyan-500/40" title="Redo (Ctrl+Y)">↷</button>
+            <button onclick="fitCurrentClipInside()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/35 hover:bg-cyan-500/25" title="Bring out-of-ratio clip inside screen with Blur BG">Fit Inside</button>
+            <button onclick="toggleMute()" id="btn-mute" class="p-1.5 rounded-lg hover:bg-cyan-500/15" title="Mute / Unmute">
+              <svg id="icon-vol-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+              <svg id="icon-vol-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MULTI-TRACK TIMELINE -->
+      <div class="surf-panel border-t flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 px-3 py-1.5 border-b border-[var(--border-col)]">
+          <div class="flex items-center gap-1">
+            <button onclick="splitSelectedClip()" class="px-2 py-1 rounded text-[11px] font-semibold surf-card border hover:border-cyan-400">Split</button>
+            <button onclick="duplicateSelectedClip()" class="px-2 py-1 rounded text-[11px] font-semibold surf-card border hover:border-cyan-400">Dup</button>
+            <button onclick="moveSelectedClip(-1)" class="px-2 py-1 rounded text-[11px] font-semibold surf-card border hover:border-cyan-400" title="Move Clip Left">◀</button>
+            <button onclick="moveSelectedClip(1)" class="px-2 py-1 rounded text-[11px] font-semibold surf-card border hover:border-cyan-400" title="Move Clip Right">▶</button>
+            <button onclick="deleteSelectedClip()" class="px-2 py-1 rounded text-[11px] font-semibold surf-card border text-rose-400 hover:border-rose-400">Del</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="autoBalanceAndOrder(true)" class="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/25">Auto-Balance</button>
+            <button onclick="snapAllClipsToBeats(true)" class="px-2.5 py-1 rounded text-[11px] font-bold bg-violet-500/15 text-violet-400 border border-violet-500/40 hover:bg-violet-500/25">Snap Beats</button>
+            <span id="beat-count-badge" class="text-[10px] font-mono txt-muted">0 beats</span>
+          </div>
+        </div>
+
+        <div id="timeline-scroll" class="relative overflow-x-auto overflow-y-hidden px-3 py-2">
+          <div id="timeline-inner" class="relative min-w-full" style="width: 960px;">
+            <!-- Playhead -->
+            <div id="playhead" class="absolute top-0 bottom-0 z-30 pointer-events-none" style="left: 0%;">
+              <div class="w-3 h-3 -ml-[5px] bg-cyan-400 rounded-b-sm shadow"></div>
+              <div class="w-[2px] h-full bg-cyan-400/90"></div>
+            </div>
+
+            <!-- Time Ruler -->
+            <div id="timeline-ruler" class="h-5 border-b border-[var(--border-col)] relative cursor-pointer text-[10px] font-mono txt-muted mb-1.5"></div>
+
+            <!-- Clips Track -->
+            <div class="mb-1.5">
+              <div class="flex items-center justify-between text-[9px] uppercase tracking-wider txt-muted font-bold mb-0.5">
+                <span>Clips Track (Drag or ◀ ▶ to Reorder)</span>
+                <span id="clip-count-badge">0 clips</span>
+              </div>
+              <div id="clips-track" class="h-14 flex items-center gap-0.5 surf-card rounded-lg p-1 border min-w-full"></div>
+            </div>
+
+            <!-- Multi-Band Beat Markers -->
+            <div class="mb-1.5">
+              <div class="flex items-center gap-3 text-[9px] uppercase tracking-wider txt-muted font-bold mb-0.5">
+                <span>Multi-Band Beats:</span>
+                <span class="text-rose-400">● High Drop</span>
+                <span class="text-amber-400">● Mid Hit</span>
+                <span class="text-cyan-400">● Low Pulse</span>
+              </div>
+              <div id="beats-track" class="h-5 relative surf-card rounded border cursor-pointer"></div>
+            </div>
+
+            <!-- Audio Waveform -->
+            <div>
+              <div class="text-[9px] uppercase tracking-wider txt-muted font-bold mb-0.5" id="audio-track-label">Audio Track</div>
+              <div id="waveform-container" class="h-9 relative surf-card rounded border overflow-hidden cursor-pointer">
+                <canvas id="waveform-canvas" class="w-full h-full block"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT / BOTTOM: CLEAN 3-TAB INSPECTOR (AI Prompt | Assets | Adjust) -->
+    <aside class="w-full lg:w-[400px] xl:w-[420px] surf-panel flex flex-col max-h-[60vh] lg:max-h-[calc(100vh-53px)]">
+      <nav class="grid grid-cols-3 border-b border-[var(--border-col)] text-xs font-semibold txt-muted shrink-0">
+        <button onclick="switchTab('ai')" id="tab-btn-ai" class="tab-btn py-2.5 text-center tab-active transition">AI Prompt</button>
+        <button onclick="switchTab('assets')" id="tab-btn-assets" class="tab-btn py-2.5 text-center hover:text-cyan-400 transition">Assets</button>
+        <button onclick="switchTab('adjust')" id="tab-btn-adjust" class="tab-btn py-2.5 text-center hover:text-cyan-400 transition">Adjust</button>
+      </nav>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+
+        <!-- ===== TAB 1: AI PROMPT & JSON IMPORTER ===== -->
+        <div id="tab-ai" class="tab-panel space-y-3">
+          <div class="surf-card border rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">AI Director / Paste Gemini JSON</span>
+              <button onclick="switchPage('defaults')" id="api-quick-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-500/20 txt-muted hover:text-cyan-400 transition">API: Auto</button>
+            </div>
+            <textarea id="ai-prompt" rows="4" placeholder="Paste Gemini Web JSON blueprint here OR type a prompt (e.g. 1:1 Hardtekk aura edit with top hook bar, white flashes, heavy shakes, and RGB outro)..." class="w-full surf-input border rounded-lg p-2.5 text-xs focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+
+            <!-- Quick Style Presets -->
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyPreset('aura_hardtekk')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-500/15 text-violet-400 border border-violet-500/35 hover:bg-violet-500/25">Aura Hardtekk 1:1</button>
+              <button onclick="applyPreset('vn_beatsync')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/35 hover:bg-cyan-500/25">VN Beat-Sync 9:16</button>
+              <button onclick="applyPreset('anime_velocity')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-fuchsia-500/15 text-fuchsia-400 border border-fuchsia-500/35 hover:bg-fuchsia-500/25">Anime Velocity</button>
+            </div>
+
+            <!-- Music Auto-Composer Option -->
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-col)] text-[11px]">
+              <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+                <input type="checkbox" id="opt-auto-ai-music" checked class="accent-cyan-400" />
+                <span>Auto AI Music (if no MP3)</span>
+              </label>
+              <select id="ai-music-vibe" class="surf-input border rounded px-2 py-1 text-[11px]">
+                <option value="hardtekk">Hardtekk</option>
+                <option value="phonk">Dark Phonk</option>
+                <option value="dark_epic">Dark Epic</option>
+                <option value="anime_cyber">Anime Cyber</option>
+              </select>
+            </div>
+
+            <div class="flex gap-2">
+              <button onclick="runAIDirectorOrImport()" id="btn-ai-direct" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-500 hover:brightness-110 shadow flex items-center justify-center gap-1.5">
+                <span>Apply Prompt / Import JSON</span>
+              </button>
+              <button onclick="copyMainGeminiPrompt()" class="px-3 py-2.5 rounded-xl text-xs font-bold surf-panel border hover:border-cyan-400 shrink-0" title="Copy 2-Phase Gemini Web Main Prompt">Copy Prompt</button>
+            </div>
+          </div>
+
+          <!-- Director Decisions Log -->
+          <div class="surf-card border rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider txt-muted">Director &amp; Mood Engine Log</span>
+              <span id="balance-badge" class="text-[10px] font-mono text-emerald-400">Ready</span>
+            </div>
+            <p id="ai-status-log" class="text-xs txt-muted leading-relaxed">Upload your images/videos/MP3 in <b>Assets</b>, or paste a Phase 2 Gemini JSON blueprint above.</p>
+            <ul id="ai-decision-list" class="hidden text-[11px] txt-muted space-y-1 pt-1.5 border-t border-[var(--border-col)] list-disc pl-4"></ul>
+          </div>
+        </div>
+
+        <!-- ===== TAB 2: ASSETS & AUDIO ===== -->
+        <div id="tab-assets" class="tab-panel hidden space-y-3">
+          <div id="media-dropzone" class="surf-card border-2 border-dashed rounded-xl p-3 text-center space-y-2 transition">
+            <p class="text-xs font-bold">Upload Images, Videos &amp; Music</p>
+            <p class="text-[10px] txt-muted">Auto-downscaled for Eco RAM safety • Auto-replaces Demo Kit</p>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <label class="cursor-pointer py-1.5 rounded-lg text-[11px] font-bold bg-violet-600/20 text-violet-400 border border-violet-500/40 hover:bg-violet-600/30">
+                + Images
+                <input type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)" />
+              </label>
+              <label class="cursor-pointer py-1.5 rounded-lg text-[11px] font-bold bg-cyan-600/20 text-cyan-400 border border-cyan-500/40 hover:bg-cyan-600/30">
+                + Videos
+                <input type="file" accept="video/*" multiple class="hidden" onchange="handleVideoUpload(event)" />
+              </label>
+              <label class="cursor-pointer py-1.5 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40 hover:bg-amber-500/30">
+                + Audio
+                <input type="file" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Audio Status Bar -->
+          <div class="surf-card border rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span id="audio-info-text" class="text-[11px] font-semibold truncate">No audio loaded</span>
+              <button onclick="composeProceduralMusic(document.getElementById('ai-music-vibe').value, 18, true)" class="px-2 py-1 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40 shrink-0">Synth Music</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[10px]">
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Volume</span><span id="val-vol" class="font-mono text-cyan-400">90%</span></div>
+                <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.9" class="w-full" oninput="updateAudioSetting('volume', parseFloat(this.value))" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Offset</span><span id="val-offset" class="font-mono text-cyan-400">0.0s</span></div>
+                <input type="range" id="audio-offset" min="0" max="60" step="0.5" value="0" class="w-full" oninput="updateAudioSetting('offset', parseFloat(this.value))" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Media Library Grid -->
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Loaded Assets (<span id="media-count">0</span>)</span>
+            <div class="flex gap-1.5">
+              <button onclick="addAllMediaToTimeline()" class="text-[10px] font-bold px-2 py-1 rounded bg-cyan-500/15 text-cyan-400">Add All</button>
+              <button onclick="clearAllMedia()" class="text-[10px] font-bold px-2 py-1 rounded bg-rose-500/15 text-rose-400">Clear</button>
+            </div>
+          </div>
+          <div id="media-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- ===== TAB 3: ADJUST (CLIP VFX + GLOBAL GRADE) ===== -->
+        <div id="tab-adjust" class="tab-panel hidden space-y-3">
+          <div id="clip-inspector-empty" class="surf-card border rounded-xl p-4 text-center text-xs txt-muted">
+            Tap any clip on the timeline to adjust its framing, transitions, and dynamic VFX.
+          </div>
+
+          <div id="clip-inspector-body" class="hidden surf-card border rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-[var(--border-col)] pb-2">
+              <span id="insp-clip-name" class="text-xs font-extrabold truncate">Clip</span>
+              <span id="insp-clip-type" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">IMAGE</span>
+            </div>
+
+            <!-- Fit Mode Quick Buttons -->
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+              <button onclick="setClipFitPreset('cover')" class="py-1.5 rounded-lg surf-panel border hover:border-cyan-400">Fill (Cover)</button>
+              <button onclick="setClipFitPreset('blurBg')" class="py-1.5 rounded-lg surf-panel border hover:border-cyan-400">Blur BG</button>
+              <button onclick="setClipFitPreset('contain')" class="py-1.5 rounded-lg surf-panel border hover:border-cyan-400">Fit Full</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Duration</span><span id="val-dur" class="font-mono text-cyan-400">1.0s</span></div>
+                <input type="range" id="insp-duration" min="0.35" max="6" step="0.05" class="w-full" oninput="updateSelectedClip('duration', parseFloat(this.value))" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Zoom Start</span><span id="val-zoom-start" class="font-mono text-cyan-400">1.16x</span></div>
+                <input type="range" id="insp-zoom-start" min="0.6" max="2.0" step="0.02" class="w-full" oninput="updateSelectedClip('zoomStart', parseFloat(this.value))" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Zoom End</span><span id="val-zoom-end" class="font-mono text-cyan-400">1.26x</span></div>
+                <input type="range" id="insp-zoom-end" min="0.6" max="2.0" step="0.02" class="w-full" oninput="updateSelectedClip('zoomEnd', parseFloat(this.value))" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Focus Y</span><span id="val-focus-y" class="font-mono text-cyan-400">0.00</span></div>
+                <input type="range" id="insp-focus-y" min="-0.5" max="0.5" step="0.02" class="w-full" oninput="updateSelectedClip('focusY', parseFloat(this.value))" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <label class="txt-muted block mb-0.5">Transition In</label>
+                <select id="insp-transition" onchange="updateSelectedClip('transitionIn', this.value)" class="w-full surf-input border rounded px-2 py-1 text-xs">
+                  <option value="hard">Hard Cut</option>
+                  <option value="whiteFlash">White Flash</option>
+                  <option value="blackFlash">Black Flash</option>
+                  <option value="zoomPunch">Zoom Punch</option>
+                  <option value="sliceSplit">Slice Split (Clean)</option>
+                  <option value="whipLeft">Whip Left (Dual)</option>
+                  <option value="whipRight">Whip Right (Dual)</option>
+                  <option value="whipUp">Whip Up (Dual)</option>
+                  <option value="whipDown">Whip Down (Dual)</option>
+                  <option value="glitchTear">Glitch Tear</option>
+                  <option value="dissolve">Dissolve</option>
+                </select>
+              </div>
+              <div>
+                <label class="txt-muted block mb-0.5">Motion &amp; Curve</label>
+                <select id="insp-motion" onchange="updateSelectedClip('motion', this.value)" class="w-full surf-input border rounded px-2 py-1 text-xs">
+                  <option value="pushIn">Push In</option>
+                  <option value="pullOut">Pull Out</option>
+                  <option value="snapZoomOut">Snap Zoom Out</option>
+                  <option value="panLeft">Pan Left</option>
+                  <option value="panRight">Pan Right</option>
+                  <option value="tiltShake">Tilt Shake</option>
+                  <option value="orbitPulse">Orbit Pulse</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Shake</span><span id="val-shake" class="font-mono text-cyan-400">0.8</span></div>
+                <input type="range" id="insp-shake" min="0" max="1.5" step="0.1" class="w-full" oninput="updateSelectedClip('shakeIntensity', parseFloat(this.value))" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">RGB Split</span><span id="val-rgb" class="font-mono text-cyan-400">0.7</span></div>
+                <input type="range" id="insp-rgb" min="0" max="1.5" step="0.1" class="w-full" oninput="updateSelectedClip('rgbSplitAmount', parseFloat(this.value))" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Global Dark HDR Grade & Hook Bar -->
+          <div class="surf-card border rounded-xl p-3 space-y-2.5 text-[11px]">
+            <div class="text-xs font-extrabold">Global HDR Grade &amp; Hook Bar</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">HDR Contrast</span><span id="val-contrast" class="font-mono text-cyan-400">1.35</span></div>
+                <input type="range" id="grade-contrast" min="0.6" max="2.0" step="0.05" class="w-full" oninput="updateGrade('contrast', parseFloat(this.value))" />
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="txt-muted">Vignette</span><span id="val-vignette" class="font-mono text-cyan-400">0.68</span></div>
+                <input type="range" id="grade-vignette" min="0" max="1.0" step="0.05" class="w-full" oninput="updateGrade('vignette', parseFloat(this.value))" />
+              </div>
+            </div>
+            <label class="flex items-center justify-between font-semibold pt-1 border-t border-[var(--border-col)] cursor-pointer">
+              <span>Top White Hook Bar</span>
+              <input type="checkbox" id="opt-topbar-on" onchange="updateOverlay('topBar', 'enabled', this.checked)" class="accent-cyan-400" />
+            </label>
+            <input type="text" id="opt-topbar-text" oninput="updateOverlay('topBar', 'text', this.value)" class="w-full surf-input border rounded px-2 py-1 text-xs" placeholder="EVERYONE THOUGHT ANIME WAS PEACEFUL" />
+            <label class="flex items-center justify-between font-semibold pt-1 border-t border-[var(--border-col)] cursor-pointer">
+              <span>Drop Flash Word</span>
+              <input type="checkbox" id="opt-drop-on" onchange="updateOverlay('dropText', 'enabled', this.checked)" class="accent-cyan-400" />
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="opt-drop-text" oninput="updateOverlay('dropText', 'text', this.value)" class="col-span-2 surf-input border rounded px-2 py-1 text-xs" placeholder="AURA" />
+              <input type="number" id="opt-drop-time" step="0.1" min="0" oninput="updateOverlay('dropText', 'time', parseFloat(this.value)||0)" class="surf-input border rounded px-2 py-1 text-xs" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== PAGE 3: BRAND, DEFAULTS, API CHECKER & ANDROID SHORTCUT ==================== -->
+  <section id="page-defaults" class="hidden flex-1 p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-5">
+    <h1 class="text-xl font-extrabold tracking-tight">Brand, Defaults &amp; Device Setup</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Dynamic Website Name & Branding -->
+      <div class="surf-panel border rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold text-cyan-400">Dynamic Website Name &amp; Video Credits</h2>
+        <p class="text-xs txt-muted">Changing the Website Name updates the header, browser title, Main Prompt, and ending video credit live.</p>
+        <div class="space-y-2 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">Website Name</label>
+            <input type="text" id="def-site-name" oninput="updateBrandSetting('siteName', this.value)" class="w-full surf-input border rounded-lg px-3 py-2 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Default Bottom Watermark</label>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="def-wm-on" onchange="updateOverlay('watermark', 'enabled', this.checked)" class="accent-cyan-400" />
+              <input type="text" id="def-wm-text" oninput="updateOverlay('watermark', 'text', this.value)" class="flex-1 surf-input border rounded-lg px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Default RGB Prism Outro Title &amp; Duration (s)</label>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="def-outro-title" oninput="updateOverlay('outro', 'title', this.value)" class="col-span-2 surf-input border rounded-lg px-3 py-2 text-xs" />
+              <input type="number" id="def-outro-dur" step="0.5" min="1.5" max="4.5" oninput="updateOverlay('outro', 'duration', parseFloat(this.value)||2.5)" class="surf-input border rounded-lg px-3 py-2 text-xs" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gemini API Key & Live Health Checker -->
+      <div class="surf-panel border rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-violet-400">Gemini API Key &amp; Health Checker</h2>
+          <span id="api-health-pill" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-500/20 txt-muted">Not Checked</span>
+        </div>
+        <p class="text-xs txt-muted">Optional on localhost/GitHub Pages. Click <b>Check Key</b> to run a live 2-step model discovery &amp; generation ping.</p>
+        <div class="flex gap-2">
+          <input type="password" id="custom-api-key" placeholder="Paste AIza... Gemini API key" oninput="saveCustomApiKey(this.value)" class="flex-1 surf-input border rounded-lg px-3 py-2 text-xs font-mono" />
+          <button onclick="checkGeminiApiKey()" id="btn-check-key" class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 to-cyan-500 hover:brightness-110 shrink-0">Check Key</button>
+        </div>
+        <div id="api-health-detail" class="text-[11px] txt-muted surf-card border rounded-lg p-2.5 leading-relaxed">
+          Status: Ready to test. Verified model ID will be saved automatically for AI Director calls.
+        </div>
+      </div>
+
+      <!-- Android PWA & iQOO Neo 10 One-Tap Launcher Shortcut -->
+      <div class="md:col-span-2 surf-panel border rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-emerald-400">Android Phone Shortcut (iQOO Neo 10 / PWA / Termux)</h2>
+          <button onclick="copyTermuxLauncherScript()" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30">Copy Termux 1-Tap Launcher Script</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs txt-muted">
+          <div class="surf-card border rounded-xl p-3 space-y-1">
+            <div class="font-bold text-[var(--text-main)]">Option A: 1-Tap Home Screen App (GitHub Pages / Localhost)</div>
+            <p>1. Open this site in <b>Chrome</b> or <b>Brave</b> on your iQOO Neo 10.</p>
+            <p>2. Tap the <b>⋮ Menu</b> → <b>Add to Home screen</b> → <b>Install / Add</b>.</p>
+            <p>3. Launches full-screen standalone like a native CapCut/VN app.</p>
+          </div>
+          <div class="surf-card border rounded-xl p-3 space-y-1">
+            <div class="font-bold text-[var(--text-main)]">Option B: Offline 1-Tap Termux:Widget Shortcut</div>
+            <p>1. Install <b>Termux</b> + <b>Termux:Widget</b> from F-Droid.</p>
+            <p>2. Tap <b>Copy Termux 1-Tap Launcher Script</b> above and paste it into Termux.</p>
+            <p>3. Add the <b>Termux:Widget</b> shortcut to your iQOO Neo 10 home screen to auto-start localhost &amp; open the editor in 1 tap.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PRE-EXPORT PREFLIGHT QC MODAL ==================== -->
+  <div id="preflight-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md surf-panel border rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border-col)] pb-2.5">
+        <h3 class="text-sm font-extrabold">Pre-Export Preflight QC</h3>
+        <button onclick="closePreflightModal()" class="txt-muted hover:text-rose-400 text-lg leading-none">&times;</button>
+      </div>
+      <div id="preflight-checks" class="space-y-2 text-xs"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closePreflightModal()" class="px-3.5 py-2 rounded-lg text-xs font-semibold surf-card border">Cancel</button>
+        <button onclick="confirmAndStartExport()" class="px-4 py-2 rounded-lg text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 to-cyan-500">Start Watermark-Free Export</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXPORT PROGRESS MODAL ==================== -->
+  <div id="export-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm surf-panel border rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Rendering Video...</h3>
+        <span id="export-pct" class="text-xs font-mono text-cyan-400 font-bold">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+        <div id="export-bar" class="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-150" style="width: 0%"></div>
+      </div>
+      <p id="export-detail" class="text-xs txt-muted">Keep this tab awake. Screen Wake Lock active.</p>
+      <div class="flex justify-end">
+        <button onclick="cancelVideoExport()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SAFE STORAGE, DYNAMIC PWA MANIFEST & TOP NOTIFICATIONS
+    // =========================================================================
+    const safeStorage = {
+      get(k, fb = '') { try { return window.localStorage.getItem(k) ?? fb; } catch (_) { return fb; } },
+      set(k, v) { try { if (v === null || v === undefined) window.localStorage.removeItem(k); else window.localStorage.setItem(k, String(v)); } catch (_) {} }
+    };
+
+    function showNotif(msg, type = 'info') {
+      const stack = document.getElementById('notif-stack');
+      if (!stack) return;
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-100',
+        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
+        info: 'bg-zinc-900/95 border-cyan-500/50 text-zinc-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md w-full transition-all ${styles[type] || styles.info}`;
+      el.innerHTML = `<span class="leading-snug">${msg}</span><button class="text-sm opacity-75 hover:opacity-100 px-1 shrink-0" aria-label="Close">&times;</button>`;
+      el.querySelector('button').onclick = () => el.remove();
+      stack.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, type === 'error' ? 5000 : 3200);
+    }
+
+    function injectDynamicPWAManifest(siteName) {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="192" height="192" rx="42" fill="url(#g)"/><path d="M106 32L46 108h44l-6 52 62-76h-44l4-52z" fill="#fff"/></svg>`;
+        const iconUrl = `data:image/svg+xml;base64,${btoa(svgIcon)}`;
+        const manifest = {
+          name: siteName || 'PulseEdit AI',
+          short_name: (siteName || 'PulseEdit').slice(0, 14),
+          display: 'standalone',
+          background_color: '#09090d',
+          theme_color: '#09090d',
+          start_url: '.',
+          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.getElementById('pwa-manifest');
+        if (link) link.href = URL.createObjectURL(blob);
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. GLOBAL STATE, UNDO/REDO & MEMORY MANAGER
+    // =========================================================================
+    const state = {
+      brand: {
+        siteName: safeStorage.get('pe_site_name', 'PulseEdit AI')
+      },
+      aspectRatio: '1:1',
+      lowMemoryMode: true,
+      screenLocked: false,
+      width: 720,
+      height: 720,
+      fps: 30,
+      isPlaying: false,
+      isExporting: false,
+      currentTime: 0,
+      selectedClipId: null,
+      media: [], // { id, name, type, src, element, width, height, duration, thumb, blurBgCanvas, brightness, darkDramaScore, isBlobUrl, isDemo }
+      clips: [],
+      beats: [], // { time: Number, tier: 'high'|'mid'|'low' }
+      beatFXMap: {
+        high: ['whiteFlash', 'shake', 'rgbSplit'],
+        mid: ['shake', 'motionBlur'],
+        low: ['pulseZoom']
+      },
+      audio: {
+        name: '',
+        buffer: null,
+        volume: 0.9,
+        offset: 0,
+        muted: false,
+        muteVideoAudio: true,
+        isCustomUpload: false
+      },
+      grade: {
+        contrast: 1.38,
+        brightness: 0.98,
+        saturation: 1.18,
+        vignette: 0.72
+      },
+      overlays: {
+        topBar: { enabled: true, text: 'EVERYONE THOUGHT ANIME WAS PEACEFUL', start: 0, end: 5.5 },
+        dropText: { enabled: true, text: 'AURA', time: 5.5 },
+        watermark: { enabled: true, text: 'MADE BY PULSEEDIT AI' },
+        outro: { enabled: true, title: 'PULSEEDIT AI', duration: 2.5 }
+      }
+    };
+
+    const undoStack = [];
+    const redoStack = [];
+    function pushUndoSnapshot() {
+      const snap = JSON.stringify({
+        aspectRatio: state.aspectRatio,
+        clips: state.clips,
+        grade: state.grade,
+        overlays: state.overlays
+      });
+      if (undoStack[undoStack.length - 1] === snap) return;
+      undoStack.push(snap);
+      if (undoStack.length > 30) undoStack.shift();
+      redoStack.length = 0;
+      scheduleAutoBackup();
+    }
+    function undoState() {
+      if (undoStack.length < 2) return showNotif('Nothing to undo', 'info');
+      const cur = undoStack.pop();
+      redoStack.push(cur);
+      applySnapshot(JSON.parse(undoStack[undoStack.length - 1]));
+      showNotif('Undid last edit', 'info');
+    }
+    function redoState() {
+      if (!redoStack.length) return showNotif('Nothing to redo', 'info');
+      const next = redoStack.pop();
+      undoStack.push(next);
+      applySnapshot(JSON.parse(next));
+      showNotif('Redid edit', 'info');
+    }
+    function applySnapshot(snap) {
+      state.clips = snap.clips || [];
+      state.grade = snap.grade || state.grade;
+      state.overlays = snap.overlays || state.overlays;
+      if (snap.aspectRatio) setAspectRatio(snap.aspectRatio, false);
+      refreshUI();
+    }
+
+    const managedUrls = new Set();
+    function trackUrl(blob) { const u = URL.createObjectURL(blob); managedUrls.add(u); return u; }
+    function releaseUrl(u) { if (u && managedUrls.has(u)) { try { URL.revokeObjectURL(u); } catch (_) {} managedUrls.delete(u); } }
+    function disposeMediaItem(m) {
+      if (!m) return;
+      if (m.type === 'video' && m.element) {
+        try { m.element.pause(); m.element.removeAttribute('src'); m.element.load(); } catch (_) {}
+      }
+      if (m.isBlobUrl && m.src) releaseUrl(m.src);
+      m.blurBgCanvas = null;
+      m.element = null;
+    }
+
+    // Reusable dual offscreen buffers (v2.1: zero black gaps on whips & zero torn fringes on sliceSplit)
+    const canvas = document.getElementById('preview-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const prevFrameCanvas = document.createElement('canvas');
+    const prevFrameCtx = prevFrameCanvas.getContext('2d', { alpha: false });
+    const currFrameCanvas = document.createElement('canvas');
+    const currFrameCtx = currFrameCanvas.getContext('2d', { alpha: false });
+
+    let audioCtx = null, audioSourceNode = null, audioGainNode = null, exportDestNode = null;
+    let mediaRecorder = null, exportChunks = [], wakeLockSentinel = null, rafId = null, lastFrameTs = 0;
+
+    function ensureAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          audioGainNode = audioCtx.createGain();
+          audioGainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      } catch (_) { return null; }
+    }
+
+    let _uidSeq = 1;
+    const uid = () => `c_${Date.now().toString(36)}_${(_uidSeq++).toString(36)}`;
+    function formatTime(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      const w = Math.floor(r);
+      const c = Math.floor((r - w) * 100);
+      return `${String(m).padStart(2, '0')}:${String(w).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
+    }
+    const getClipsDuration = () => state.clips.reduce((a, c) => a + Math.max(0.2, Number(c.duration) || 1), 0);
+    const getTotalDuration = () => {
+      const cd = getClipsDuration();
+      const od = (state.clips.length > 0 && state.overlays.outro.enabled) ? Math.max(1.0, Number(state.overlays.outro.duration) || 2.5) : 0;
+      return Math.max(1, +(cd + od).toFixed(2));
+    };
+
+    const Easings = {
+      linear: t => t,
+      quartIn: t => t * t * t * t,
+      quartOut: t => 1 - Math.pow(1 - t, 4),
+      expoOut: t => t === 1 ? 1 : 1 - Math.pow(2, -10 * t),
+      cubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+      bounce: t => {
+        const n1 = 7.5625, d1 = 2.75;
+        if (t < 1 / d1) return n1 * t * t;
+        if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+        if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+        return n1 * (t -= 2.625 / d1) * t + 0.984375;
+      },
+      stutter: t => Math.floor(t * 6) / 6,
+      elasticSnap: t => t === 0 || t === 1 ? t : Math.pow(2, -9 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1
+    };
+
+    // =========================================================================
+    // 3. INDEXEDDB DRAFTS & CRASH RECOVERY
+    // =========================================================================
+    const DB_NAME = 'PulseEditDB_v21';
+    function openDB() {
+      return new Promise((res, rej) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts', { keyPath: 'id' });
+          };
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        } catch (err) { rej(err); }
+      });
+    }
+
+    async function dbPut(record) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').put(record);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+    async function dbGetAll() {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('drafts', 'readonly');
+        const req = tx.objectStore('drafts').getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function dbDelete(id) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').delete(id);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    let _backupTimer = null;
+    function scheduleAutoBackup() {
+      if (_backupTimer) clearTimeout(_backupTimer);
+      _backupTimer = setTimeout(async () => {
+        if (!state.clips.length) return;
+        try {
+          await dbPut({
+            id: '__crash_backup__',
+            title: `${state.brand.siteName} Auto-Backup`,
+            updatedAt: Date.now(),
+            aspectRatio: state.aspectRatio,
+            clipCount: state.clips.length,
+            duration: getTotalDuration(),
+            grade: state.grade,
+            overlays: state.overlays,
+            clips: state.clips
+          });
+        } catch (_) {}
+      }, 1500);
+    }
+
+    async function saveCurrentDraft() {
+      if (!state.clips.length) return showNotif('Add clips before saving a draft', 'warning');
+      try {
+        const id = `draft_${Date.now()}`;
+        await dbPut({
+          id,
+          title: `${state.overlays.topBar.text || state.brand.siteName} (${state.aspectRatio})`,
+          updatedAt: Date.now(),
+          aspectRatio: state.aspectRatio,
+          clipCount: state.clips.length,
+          duration: getTotalDuration(),
+          grade: state.grade,
+          overlays: state.overlays,
+          clips: state.clips
+        });
+        renderDraftsList();
+        showNotif('Draft saved to local IndexedDB!', 'success');
+      } catch (_) {
+        showNotif('IndexedDB unavailable in this sandbox', 'warning');
+      }
+    }
+
+    async function renderDraftsList() {
+      const grid = document.getElementById('drafts-grid');
+      const countEl = document.getElementById('draft-count-label');
+      const banner = document.getElementById('crash-recovery-banner');
+      try {
+        const all = await dbGetAll();
+        const backup = all.find(x => x.id === '__crash_backup__');
+        if (backup && banner) {
+          banner.classList.remove('hidden');
+          document.getElementById('crash-recovery-info').textContent = `Auto-saved ${backup.clipCount} clips (${backup.aspectRatio}, ${backup.duration.toFixed(1)}s) at ${new Date(backup.updatedAt).toLocaleTimeString()}.`;
+        } else if (banner) {
+          banner.classList.add('hidden');
+        }
+        const drafts = all.filter(x => x.id !== '__crash_backup__').sort((a, b) => b.updatedAt - a.updatedAt);
+        countEl.textContent = `${drafts.length} draft(s)`;
+        if (!drafts.length) {
+          grid.innerHTML = `<div class="col-span-full surf-card border rounded-xl p-6 text-center text-xs txt-muted">No saved drafts yet. Click <b>Save Current Draft</b> after editing.</div>`;
+          return;
+        }
+        grid.innerHTML = drafts.map(d => `
+          <div class="surf-panel border rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="text-xs font-extrabold truncate">${d.title}</div>
+              <div class="text-[11px] txt-muted mt-1">${d.clipCount} clips • ${d.aspectRatio} • ${(d.duration || 0).toFixed(1)}s</div>
+              <div class="text-[10px] txt-muted">${new Date(d.updatedAt).toLocaleString()}</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="loadDraftById('${d.id}')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-400">Open</button>
+              <button onclick="deleteDraftById('${d.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 text-rose-400">Del</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (_) {
+        grid.innerHTML = `<div class="col-span-full surf-card border rounded-xl p-4 text-xs txt-muted">Local draft storage ready on localhost / GitHub Pages.</div>`;
+      }
+    }
+
+    async function loadDraftById(id) {
+      const all = await dbGetAll();
+      const d = all.find(x => x.id === id);
+      if (!d) return;
+      state.grade = d.grade || state.grade;
+      state.overlays = d.overlays || state.overlays;
+      setAspectRatio(d.aspectRatio || '1:1', false);
+      if (state.media.length && Array.isArray(d.clips)) {
+        state.clips = d.clips.map((c, i) => ({
+          ...c,
+          mediaId: state.media.some(m => m.id === c.mediaId) ? c.mediaId : state.media[i % state.media.length].id
+        }));
+      }
+      refreshUI();
+      switchPage('studio');
+      showNotif('Draft restored!', 'success');
+    }
+    async function restoreCrashBackup() { await loadDraftById('__crash_backup__'); }
+    async function dismissCrashBackup() { await dbDelete('__crash_backup__'); renderDraftsList(); }
+    async function deleteDraftById(id) { await dbDelete(id); renderDraftsList(); showNotif('Draft deleted', 'info'); }
+
+    // =========================================================================
+    // 4. NAVIGATION, THEME, BRAND & SCREEN LOCK
+    // =========================================================================
+    function switchPage(page) {
+      ['home', 'studio', 'defaults'].forEach(p => {
+        document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page);
+        const btn = document.getElementById(`nav-${p}`);
+        if (btn) btn.classList.toggle('nav-active', p === page);
+      });
+      if (page === 'home') renderDraftsList();
+      if (page === 'studio') { drawWaveform(); renderFrame(state.currentTime); }
+    }
+
+    function switchTab(tab) {
+      ['ai', 'assets', 'adjust'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-btn-${t}`).classList.toggle('tab-active', t === tab);
+      });
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme !== 'light';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+      safeStorage.set('pe_theme', isDark ? 'dark' : 'light');
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+
+    function updateBrandSetting(key, val) {
+      if (key === 'siteName') {
+        const clean = (val || '').trim() || 'PulseEdit AI';
+        state.brand.siteName = clean;
+        safeStorage.set('pe_site_name', clean);
+        document.title = `${clean} — CapCut & VN Style AI Video Editor`;
+        document.getElementById('brand-header-name').textContent = clean;
+        document.getElementById('home-brand-name').textContent = clean;
+        state.overlays.outro.title = clean.toUpperCase();
+        state.overlays.watermark.text = `MADE BY ${clean.toUpperCase()}`;
+        syncDefaultsUI();
+        injectDynamicPWAManifest(clean);
+        renderFrame(state.currentTime);
+      }
+    }
+
+    function syncDefaultsUI() {
+      document.getElementById('def-site-name').value = state.brand.siteName;
+      document.getElementById('def-wm-on').checked = state.overlays.watermark.enabled;
+      document.getElementById('def-wm-text').value = state.overlays.watermark.text;
+      document.getElementById('def-outro-title').value = state.overlays.outro.title;
+      document.getElementById('def-outro-dur').value = state.overlays.outro.duration;
+    }
+
+    function toggleScreenLock() {
+      state.screenLocked = !state.screenLocked;
+      const btn = document.getElementById('btn-screen-lock');
+      document.getElementById('lock-icon').textContent = state.screenLocked ? '🔒' : '🔓';
+      document.getElementById('lock-label').textContent = state.screenLocked ? 'Locked' : 'Unlocked';
+      btn.classList.toggle('border-amber-400', state.screenLocked);
+      btn.classList.toggle('text-amber-400', state.screenLocked);
+      canvas.style.cursor = state.screenLocked ? 'default' : 'grab';
+      showNotif(state.screenLocked ? 'Screen Locked (preview drag & clip reorder disabled)' : 'Screen Unlocked', 'info');
+    }
+
+    function setAspectRatio(ar, recordUndo = true) {
+      state.aspectRatio = ar;
+      const eco = state.lowMemoryMode;
+      if (ar === '9:16') { state.width = eco ? 540 : 720; state.height = eco ? 960 : 1280; }
+      else if (ar === '1:1') { state.width = eco ? 720 : 1080; state.height = eco ? 720 : 1080; }
+      else { state.width = eco ? 960 : 1280; state.height = eco ? 540 : 720; }
+
+      [canvas, prevFrameCanvas, currFrameCanvas].forEach(c => { c.width = state.width; c.height = state.height; });
+      document.getElementById('res-badge').textContent = `${state.width}×${state.height} • ${state.fps}fps${eco ? ' (Eco)' : ' (HD)'}`;
+      document.querySelectorAll('.ar-btn').forEach(b => {
+        const active = b.id === `ar-${ar.replace(':', '-')}`;
+        b.classList.toggle('bg-violet-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-zinc-400', !active);
+      });
+      if (recordUndo) pushUndoSnapshot();
+      renderFrame(state.currentTime);
+    }
+
+    function toggleMemoryMode() {
+      if (state.isExporting) return showNotif('Finish or cancel export first', 'warning');
+      state.lowMemoryMode = !state.lowMemoryMode;
+      document.getElementById('mem-mode-label').textContent = state.lowMemoryMode ? 'Eco' : 'HD';
+      document.getElementById('mem-dot').className = `w-1.5 h-1.5 rounded-full ${state.lowMemoryMode ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      setAspectRatio(state.aspectRatio, false);
+      showNotif(state.lowMemoryMode ? 'Eco RAM Mode ON (prevents mobile Chrome crashes)' : 'HD 1080p Mode ON', 'info');
+    }
+
+    function freeMemoryCache() {
+      stopPlayback();
+      const used = new Set(state.clips.map(c => c.mediaId));
+      let freed = 0;
+      state.media = state.media.filter(m => {
+        if (!used.has(m.id)) { disposeMediaItem(m); freed++; return false; }
+        return true;
+      });
+      exportChunks = [];
+      renderMediaGrid();
+      showNotif(freed > 0 ? `Freed ${freed} unused media buffer(s)` : 'RAM is already clean', 'success');
+    }
+
+    // =========================================================================
+    // 5. IMAGE MOOD ANALYZER (48x48), DOWNSCALING & ASSET UPLOADS
+    // =========================================================================
+    function analyzeMoodFromCanvas(sourceEl) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 48; c.height = 48;
+        const g = c.getContext('2d');
+        g.drawImage(sourceEl, 0, 0, 48, 48);
+        const d = g.getImageData(0, 0, 48, 48).data;
+        let lumSum = 0, satSum = 0, darkPx = 0, redBlueEnergy = 0;
+        const total = 48 * 48;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i] / 255, gr = d[i + 1] / 255, b = d[i + 2] / 255;
+          const max = Math.max(r, gr, b), min = Math.min(r, gr, b);
+          const lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+          const sat = max === 0 ? 0 : (max - min) / max;
+          lumSum += lum;
+          satSum += sat;
+          if (lum < 0.28) darkPx++;
+          if ((r > 0.55 && gr < 0.35) || (b > 0.55 && gr < 0.4)) redBlueEnergy++;
+        }
+        const brightness = +(lumSum / total).toFixed(3);
+        const darkRatio = darkPx / total;
+        const energyRatio = redBlueEnergy / total;
+        const darkDramaScore = +(darkRatio * 0.55 + (satSum / total) * 0.25 + energyRatio * 0.45).toFixed(3);
+        return { brightness, darkDramaScore };
+      } catch (_) {
+        return { brightness: 0.5, darkDramaScore: 0.5 };
+      }
+    }
+
+    function createSoftBlurBackdrop(sourceEl) {
+      try {
+        const bc = document.createElement('canvas');
+        bc.width = 64; bc.height = 64;
+        const bg = bc.getContext('2d');
+        bg.imageSmoothingEnabled = true;
+        bg.drawImage(sourceEl, 0, 0, 64, 64);
+        bg.fillStyle = 'rgba(0,0,0,0.38)';
+        bg.fillRect(0, 0, 64, 64);
+        return bc;
+      } catch (_) { return null; }
+    }
+
+    function downscaleImageFile(file, maxSide) {
+      return new Promise((resolve, reject) => {
+        const rawUrl = URL.createObjectURL(file);
+        const rawImg = new Image();
+        rawImg.onload = () => {
+          try {
+            const nw = rawImg.naturalWidth || 720, nh = rawImg.naturalHeight || 720;
+            const scale = Math.min(1, maxSide / Math.max(nw, nh));
+            const tw = Math.max(64, Math.round(nw * scale));
+            const th = Math.max(64, Math.round(nh * scale));
+            const c = document.createElement('canvas');
+            c.width = tw; c.height = th;
+            const g = c.getContext('2d');
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(rawImg, 0, 0, tw, th);
+
+            const tScale = Math.min(1, 200 / Math.max(tw, th));
+            const tc = document.createElement('canvas');
+            tc.width = Math.max(40, Math.round(tw * tScale));
+            tc.height = Math.max(40, Math.round(th * tScale));
+            tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height);
+            const thumb = tc.toDataURL('image/jpeg', 0.74);
+            const blurBgCanvas = createSoftBlurBackdrop(tc);
+            const mood = analyzeMoodFromCanvas(tc);
+            URL.revokeObjectURL(rawUrl);
+
+            c.toBlob(blob => {
+              const url = blob ? trackUrl(blob) : c.toDataURL('image/jpeg', 0.85);
+              const img = new Image();
+              img.onload = () => resolve({ img, src: url, thumb, blurBgCanvas, width: tw, height: th, isBlobUrl: !!blob, ...mood });
+              img.onerror = () => reject(new Error('Decode failed'));
+              img.src = url;
+            }, 'image/jpeg', 0.86);
+          } catch (err) { URL.revokeObjectURL(rawUrl); reject(err); }
+        };
+        rawImg.onerror = () => { URL.revokeObjectURL(rawUrl); reject(new Error('Image load failed')); };
+        rawImg.src = rawUrl;
+      });
+    }
+
+    function replaceDemoIfActive() {
+      if (state.media.length && state.media.every(m => m.isDemo)) {
+        state.media.forEach(disposeMediaItem);
+        state.media = [];
+        state.clips = [];
+        state.selectedClipId = null;
+      }
+    }
+
+    async function processUploadedImages(files) {
+      if (!files.length) return;
+      stopPlayback();
+      const wasDemo = state.media.length && state.media.every(m => m.isDemo);
+      replaceDemoIfActive();
+      const maxSide = state.lowMemoryMode ? 820 : 1200;
+      const loaded = [];
+      for (const f of files.slice(0, 30)) {
+        try {
+          const opt = await downscaleImageFile(f, maxSide);
+          const item = { id: uid(), name: f.name, type: 'image', src: opt.src, element: opt.img, width: opt.width, height: opt.height, duration: 1.4, thumb: opt.thumb, blurBgCanvas: opt.blurBgCanvas, brightness: opt.brightness, darkDramaScore: opt.darkDramaScore, isBlobUrl: opt.isBlobUrl, isDemo: false };
+          state.media.push(item);
+          loaded.push(item);
+        } catch (_) {}
+      }
+      if (!loaded.length) return showNotif('Could not load images', 'error');
+      renderMediaGrid();
+      if (wasDemo || !state.clips.length) {
+        autoBalanceAndOrder(false);
+      }
+      showNotif(`Loaded ${loaded.length} image(s) with Mood Analysis!`, 'success');
+    }
+
+    function handleImageUpload(e) {
+      processUploadedImages(Array.from(e.target.files || []).filter(f => f.type.startsWith('image/')));
+      e.target.value = '';
+    }
+
+    function handleVideoUpload(e) {
+      const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('video/'));
+      if (!files.length) return;
+      replaceDemoIfActive();
+      files.slice(0, 6).forEach(file => {
+        const url = trackUrl(file);
+        const vid = document.createElement('video');
+        vid.src = url; vid.muted = true; vid.playsInline = true; vid.preload = 'metadata';
+        vid.onloadedmetadata = () => {
+          vid.currentTime = Math.min(0.5, (vid.duration || 1) / 2);
+          vid.onseeked = () => {
+            const tc = document.createElement('canvas');
+            tc.width = 200; tc.height = 112;
+            tc.getContext('2d').drawImage(vid, 0, 0, 200, 112);
+            const thumb = tc.toDataURL('image/jpeg', 0.7);
+            const mood = analyzeMoodFromCanvas(tc);
+            vid.onseeked = null;
+            state.media.push({
+              id: uid(), name: file.name, type: 'video', src: url, element: vid,
+              width: vid.videoWidth || 1280, height: vid.videoHeight || 720,
+              duration: vid.duration || 5, thumb, blurBgCanvas: createSoftBlurBackdrop(tc),
+              brightness: mood.brightness, darkDramaScore: mood.darkDramaScore, isBlobUrl: true, isDemo: false
+            });
+            renderMediaGrid();
+            if (!state.clips.length) autoSliceVideoIntoBeats(state.media[state.media.length - 1].id);
+          };
+        };
+      });
+      showNotif(`Loading ${Math.min(6, files.length)} video(s)...`, 'info');
+      e.target.value = '';
+    }
+
+    async function handleAudioUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const ctxA = ensureAudioCtx();
+        const buf = await ctxA.decodeAudioData(await file.arrayBuffer());
+        state.audio.buffer = buf;
+        state.audio.name = file.name;
+        state.audio.offset = 0;
+        state.audio.isCustomUpload = true;
+        document.getElementById('audio-info-text').textContent = `${file.name} (${buf.duration.toFixed(1)}s)`;
+        document.getElementById('audio-track-label').textContent = `Audio: ${file.name}`;
+        detectMultiBandBeats();
+        drawWaveform();
+        showNotif(`Loaded "${file.name}" • ${state.beats.length} multi-band beats detected`, 'success');
+      } catch (_) {
+        showNotif('Could not decode audio file (try MP3/WAV)', 'error');
+      }
+      e.target.value = '';
+    }
+
+    function createClipFromMedia(m, o = {}) {
+      // v2.1 Full-bleed cover lock with logo-safe zoom (1.16x) for vertical/portrait posters on 1:1 or 9:16
+      const defaultZoom = (state.aspectRatio === '1:1' && m.height > m.width) ? 1.16 : 1.08;
+      return {
+        id: uid(),
+        mediaId: m.id,
+        name: o.name || m.name,
+        type: m.type,
+        duration: o.duration ?? (m.type === 'video' ? Math.min(2.0, m.duration) : 1.0),
+        srcStart: o.srcStart ?? 0,
+        speed: o.speed ?? 1.0,
+        fitMode: o.fitMode ?? 'cover',
+        zoomStart: o.zoomStart ?? o.zoom ?? defaultZoom,
+        zoomEnd: o.zoomEnd ?? +( (o.zoom ?? defaultZoom) + 0.12 ).toFixed(2),
+        focusX: o.focusX ?? 0,
+        focusY: o.focusY ?? (m.height > m.width * 1.25 ? -0.04 : 0),
+        velocityCurve: o.velocityCurve ?? o.easing ?? 'quartOut',
+        motion: o.motion ?? 'pushIn',
+        transitionIn: o.transitionIn ?? 'hard',
+        beatTier: o.beatTier ?? 'high',
+        shakeIntensity: o.shakeIntensity ?? 0.8,
+        flashIntensity: o.flashIntensity ?? 0.7,
+        rgbSplitAmount: o.rgbSplitAmount ?? 0.6,
+        motionBlurStrength: o.motionBlurStrength ?? 0.5,
+        hdrPunch: o.hdrPunch ?? 1.0,
+        caption: o.caption ?? ''
+      };
+    }
+
+    function renderMediaGrid() {
+      const grid = document.getElementById('media-grid');
+      document.getElementById('media-count').textContent = state.media.length;
+      if (!state.media.length) {
+        grid.innerHTML = `<div class="col-span-2 text-center py-6 text-xs txt-muted">No assets loaded yet.</div>`;
+        return;
+      }
+      grid.innerHTML = state.media.map(m => `
+        <div class="surf-card border rounded-xl overflow-hidden flex flex-col">
+          <div class="relative h-20 bg-black">
+            <img src="${m.thumb}" class="w-full h-full object-cover" />
+            <span class="absolute top-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-cyan-300 uppercase">${m.type}</span>
+            <span class="absolute bottom-1 left-1 text-[9px] font-mono px-1 rounded bg-black/75 text-amber-300">Aura ${Math.round((m.darkDramaScore||0.5)*100)}</span>
+          </div>
+          <div class="p-1.5 flex flex-col gap-1">
+            <div class="text-[10px] font-semibold truncate" title="${m.name}">${m.name}</div>
+            <div class="flex gap-1">
+              <button onclick="addMediaToTimeline('${m.id}')" class="flex-1 py-1 rounded text-[10px] font-bold bg-violet-600/25 text-violet-400">+ Add</button>
+              ${m.type === 'video' ? `<button onclick="autoSliceVideoIntoBeats('${m.id}')" class="flex-1 py-1 rounded text-[10px] font-bold bg-cyan-600/25 text-cyan-400">Slice</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addMediaToTimeline(mediaId) {
+      const m = state.media.find(x => x.id === mediaId);
+      if (!m) return;
+      const c = createClipFromMedia(m);
+      state.clips.push(c);
+      state.selectedClipId = c.id;
+      pushUndoSnapshot();
+      refreshUI();
+    }
+
+    function addAllMediaToTimeline() {
+      if (!state.media.length) return showNotif('Upload media first', 'warning');
+      state.media.forEach(m => state.clips.push(createClipFromMedia(m)));
+      state.selectedClipId = state.clips[0]?.id || null;
+      pushUndoSnapshot();
+      refreshUI();
+      showNotif(`Added all ${state.media.length} assets`, 'success');
+    }
+
+    function clearAllMedia() {
+      stopPlayback();
+      state.media.forEach(disposeMediaItem);
+      state.media = []; state.clips = []; state.selectedClipId = null; state.currentTime = 0;
+      renderMediaGrid(); refreshUI();
+      showNotif('Cleared all media & freed RAM', 'info');
+    }
+
+    function autoSliceVideoIntoBeats(mediaId) {
+      const m = state.media.find(x => x.id === mediaId && x.type === 'video');
+      if (!m) return;
+      const slices = Math.min(10, Math.max(6, Math.floor(m.duration / 1.8)));
+      const step = m.duration / slices;
+      const trans = ['hard', 'whiteFlash', 'zoomPunch', 'whipLeft', 'sliceSplit', 'glitchTear'];
+      state.clips = [];
+      for (let i = 0; i < slices; i++) {
+        const isDrop = i >= Math.floor(slices / 3);
+        state.clips.push(createClipFromMedia(m, {
+          name: `${m.name.slice(0, 10)} #${i + 1}`,
+          srcStart: +(i * step).toFixed(2),
+          duration: isDrop ? 0.85 : 1.35,
+          zoomStart: isDrop ? 1.25 : 1.12,
+          zoomEnd: isDrop ? 1.42 : 1.22,
+          transitionIn: isDrop ? trans[i % trans.length] : 'hard',
+          beatTier: isDrop ? 'high' : 'low'
+        }));
+      }
+      state.selectedClipId = state.clips[0]?.id || null;
+      pushUndoSnapshot();
+      refreshUI();
+      showNotif(`Sliced video into ${slices} punchy beat clips`, 'success');
+    }
+
+    // =========================================================================
+    // 6. DEMO KIT & PROCEDURAL GEMINI MUSIC SYNTHESIZER + MULTI-BAND BEATS
+    // =========================================================================
+    function createProceduralArt(c1, c2, c3, motif) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 640;
+      const g = c.getContext('2d');
+      const bg = g.createRadialGradient(320, 270, 30, 320, 320, 440);
+      bg.addColorStop(0, c1); bg.addColorStop(0.55, c2); bg.addColorStop(1, '#05050a');
+      g.fillStyle = bg; g.fillRect(0, 0, 640, 640);
+      for (let i = 0; i < 90; i++) {
+        g.fillStyle = i % 3 === 0 ? c3 : 'rgba(255,255,255,0.75)';
+        g.beginPath(); g.arc(Math.random() * 640, Math.random() * 640, Math.random() * 2 + 0.5, 0, Math.PI * 2); g.fill();
+      }
+      g.save(); g.translate(320, 310); g.shadowColor = c3; g.shadowBlur = 32;
+      if (motif === 'calm') {
+        g.fillStyle = '#fde68a'; g.beginPath(); g.arc(0, -40, 95, 0, Math.PI * 2); g.fill();
+      } else if (motif === 'sword') {
+        g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -220); g.lineTo(24, 80); g.lineTo(0, 150); g.lineTo(-24, 80); g.closePath(); g.fill();
+      } else {
+        g.strokeStyle = c3; g.lineWidth = 10; g.beginPath(); g.arc(0, 0, 125, 0, Math.PI * 2); g.stroke();
+      }
+      g.restore();
+      return c.toDataURL('image/jpeg', 0.85);
+    }
+
+    function composeProceduralMusic(vibe = 'hardtekk', duration = 16.5, notify = false) {
+      const ctxA = ensureAudioCtx();
+      if (!ctxA) return;
+      const sr = ctxA.sampleRate;
+      const bpm = vibe === 'phonk' ? 132 : vibe === 'dark_epic' ? 126 : vibe === 'anime_cyber' ? 148 : 140;
+      const beatSec = 60 / bpm;
+      const dropTime = 5.2;
+      const outroStart = duration - 2.5;
+      const len = Math.floor(sr * duration);
+      const buf = ctxA.createBuffer(2, len, sr);
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        let s = 0;
+        if (t < dropTime) {
+          const rise = t / dropTime;
+          s += Math.sin(2 * Math.PI * 55 * t) * 0.25 * (0.4 + rise * 0.5);
+          const step = t > dropTime - 1.5 ? beatSec / 2 : beatSec;
+          const bt = t % step;
+          if (bt < 0.08) s += (Math.random() * 2 - 1) * Math.exp(-bt * 38) * 0.32 * rise;
+        } else if (t < outroStart) {
+          const dt = (t - dropTime) % beatSec;
+          const freq = (vibe === 'hardtekk' ? 155 : 130) * Math.exp(-dt * 28) + 42;
+          const kick = Math.tanh(Math.sin(2 * Math.PI * freq * dt) * Math.exp(-dt * 9) * 3.4) * 0.72;
+          const off = (t - dropTime + beatSec / 2) % beatSec;
+          const stab = Math.sin(2 * Math.PI * (vibe === 'phonk' ? 520 : 220) * off) * Math.exp(-off * 18) * 0.22;
+          s += kick + stab;
+        } else {
+          const fade = Math.max(0, 1 - (t - outroStart) / 2.5);
+          s += Math.sin(2 * Math.PI * 55 * t) * 0.35 * fade;
+        }
+        L[i] = Math.max(-0.96, Math.min(0.96, s));
+        R[i] = Math.max(-0.96, Math.min(0.96, s * 0.98));
+      }
+
+      state.audio.buffer = buf;
+      state.audio.name = `AI_${vibe.toUpperCase()}_${bpm}BPM.wav`;
+      state.audio.offset = 0;
+      state.audio.isCustomUpload = false;
+      document.getElementById('audio-info-text').textContent = `${state.audio.name} (${duration.toFixed(1)}s)`;
+      document.getElementById('audio-track-label').textContent = `Audio: ${state.audio.name}`;
+      detectMultiBandBeats();
+      drawWaveform();
+      if (notify) showNotif(`Synthesized ${state.audio.name} (Drop @ ${dropTime}s)`, 'success');
+    }
+
+    function detectMultiBandBeats() {
+      if (!state.audio.buffer) { state.beats = []; renderTimeline(); return; }
+      const data = state.audio.buffer.getChannelData(0);
+      const sr = state.audio.buffer.sampleRate;
+      const win = Math.floor(sr * 0.05);
+      const offsetS = Math.floor((state.audio.offset || 0) * sr);
+      const maxS = Math.min(data.length, offsetS + Math.floor(60 * sr));
+      const energies = [];
+      for (let i = offsetS; i < maxS; i += win) {
+        let sum = 0;
+        const end = Math.min(i + win, maxS);
+        for (let j = i; j < end; j++) sum += data[j] * data[j];
+        energies.push(sum / Math.max(1, end - i));
+      }
+      const beats = [];
+      let last = -0.3;
+      const hist = 16;
+      for (let i = hist; i < energies.length; i++) {
+        let avg = 0;
+        for (let k = i - hist; k < i; k++) avg += energies[k];
+        avg /= hist;
+        const t = (i * win) / sr;
+        if (energies[i] > avg * 1.28 && energies[i] > 0.006 && t - last >= 0.32) {
+          const ratio = energies[i] / Math.max(0.0001, avg);
+          const tier = ratio > 2.0 ? 'high' : (ratio > 1.5 ? 'mid' : 'low');
+          beats.push({ time: +t.toFixed(2), tier });
+          last = t;
+        }
+      }
+      state.beats = beats;
+      renderTimeline();
+    }
+
+    async function loadDemoKit() {
+      stopPlayback();
+      state.media.forEach(disposeMediaItem);
+      const specs = [
+        { name: 'Golden Sunset Horizon', c1: '#f59e0b', c2: '#38bdf8', c3: '#fef08a', motif: 'calm' },
+        { name: 'Celestial Whale', c1: '#0e7490', c2: '#1e1b4b', c3: '#22d3ee', motif: 'orb' },
+        { name: 'Crimson Sword Aura', c1: '#991b1b', c2: '#2e1065', c3: '#f43f5e', motif: 'sword' },
+        { name: 'Void Eclipse Demon', c1: '#4c1d95', c2: '#09090b', c3: '#a855f7', motif: 'orb' },
+        { name: 'Azure Sky Blade', c1: '#0369a1', c2: '#172554', c3: '#38bdf8', motif: 'sword' },
+        { name: 'Abyssal Flame King', c1: '#b91c1c', c2: '#09090b', c3: '#fb923c', motif: 'sword' }
+      ];
+      state.media = [];
+      for (const s of specs) {
+        const url = createProceduralArt(s.c1, s.c2, s.c3, s.motif);
+        const img = new Image();
+        await new Promise(r => { img.onload = r; img.src = url; });
+        const mood = analyzeMoodFromCanvas(img);
+        state.media.push({
+          id: uid(), name: s.name, type: 'image', src: url, element: img,
+          width: 640, height: 640, duration: 1.5, thumb: url,
+          blurBgCanvas: createSoftBlurBackdrop(img), ...mood, isBlobUrl: false, isDemo: true
+        });
+      }
+      composeProceduralMusic('hardtekk', 16.5, false);
+      renderMediaGrid();
+      applyPreset('aura_hardtekk');
+      showNotif('Demo Kit loaded! Press Play or upload your own images.', 'success');
+    }
+
+    // =========================================================================
+    // 7. v2.1 GUARANTEED 100% ASSET COVERAGE & MOOD-ORDERED AUTO-BALANCE
+    // =========================================================================
+    function createNewBlankProject() {
+      clearAllMedia();
+      switchPage('studio');
+    }
+
+    function autoBalanceAndOrder(notify = true) {
+      if (!state.media.length) return showNotif('Upload media or load Demo Kit first', 'warning');
+
+      // Sort assets by Mood: brightest/calmest first (buildup), darkest/highest-aura later (drop)
+      const sorted = [...state.media].sort((a, b) => (b.brightness - a.brightness) - (b.darkDramaScore - a.darkDramaScore) * 0.6);
+      const totalAssets = sorted.length;
+      const audioDur = state.audio.buffer ? Math.min(24, Math.max(12, state.audio.buffer.duration - (state.audio.offset || 0))) : 16.5;
+      const outroDur = state.overlays.outro.enabled ? state.overlays.outro.duration : 0;
+      const targetClipsDur = Math.max(6, audioDur - outroDur);
+      const dropTime = +(Math.min(targetClipsDur * 0.38, 6.0)).toFixed(2);
+
+      // Build clip sequence: EVERY uploaded asset appears at least once before ANY repeats, zero back-to-back duplicates
+      const targetCount = Math.max(totalAssets, Math.min(18, Math.round(targetClipsDur / 0.95)));
+      const sequence = [];
+      for (let i = 0; i < totalAssets; i++) sequence.push(sorted[i]);
+      const actionPool = sorted.slice(Math.min(2, Math.max(0, totalAssets - 3)));
+      let poolIdx = 0;
+      while (sequence.length < targetCount) {
+        let candidate = actionPool[poolIdx % actionPool.length];
+        if (sequence.length && candidate.id === sequence[sequence.length - 1].id && actionPool.length > 1) {
+          poolIdx++;
+          candidate = actionPool[poolIdx % actionPool.length];
+        }
+        sequence.push(candidate);
+        poolIdx++;
+      }
+
+      const buildupCount = Math.max(1, Math.min(sequence.length - 1, Math.round(sequence.length * 0.28)));
+      const buildupDur = +(dropTime / buildupCount).toFixed(2);
+      const dropDur = +Math.max(0.55, (targetClipsDur - dropTime) / Math.max(1, sequence.length - buildupCount)).toFixed(2);
+      const dropTrans = ['whiteFlash', 'zoomPunch', 'whipLeft', 'sliceSplit', 'whipRight', 'glitchTear'];
+      const dropMotions = ['snapZoomOut', 'tiltShake', 'pushIn', 'orbitPulse', 'panLeft'];
+
+      state.clips = sequence.map((m, idx) => {
+        const isDrop = idx >= buildupCount;
+        const isRepeat = idx >= totalAssets;
+        const baseZoom = (state.aspectRatio === '1:1' && m.height > m.width) ? 1.16 : 1.08;
+        return createClipFromMedia(m, {
+          duration: isDrop ? dropDur : buildupDur,
+          fitMode: 'cover', // v2.1: full-bleed cover lock by default
+          zoomStart: isRepeat ? +(baseZoom + 0.16).toFixed(2) : baseZoom,
+          zoomEnd: isRepeat ? +(baseZoom + 0.30).toFixed(2) : +(baseZoom + 0.14).toFixed(2),
+          motion: isDrop ? dropMotions[idx % dropMotions.length] : 'pushIn',
+          velocityCurve: isDrop ? 'quartOut' : 'cubic',
+          transitionIn: idx === 0 ? 'hard' : (isDrop ? dropTrans[idx % dropTrans.length] : (idx === buildupCount - 1 ? 'whiteFlash' : 'hard')),
+          beatTier: isDrop ? 'high' : 'low',
+          shakeIntensity: isDrop ? 0.95 : 0.0,
+          flashIntensity: isDrop ? 0.78 : 0.0,
+          rgbSplitAmount: isDrop ? 0.85 : 0.0,
+          motionBlurStrength: isDrop ? 0.65 : 0.0,
+          hdrPunch: isDrop ? 1.25 : 0.9
+        });
+      });
+
+      state.overlays.topBar.start = 0;
+      state.overlays.topBar.end = dropTime;
+      state.overlays.dropText.time = dropTime;
+      state.selectedClipId = state.clips[0]?.id || null;
+      state.currentTime = 0;
+      pushUndoSnapshot();
+      refreshUI();
+
+      document.getElementById('ai-status-log').innerHTML = `<b>Mood Engine:</b> Placed all <b>${totalAssets}/${totalAssets}</b> assets (calmest in buildup, highest-aura after ${dropTime}s drop) with zero back-to-back duplicates and full-bleed cover lock.`;
+      if (notify) showNotif(`Auto-Balanced all ${totalAssets} assets (${state.clips.length} cuts, Drop @ ${dropTime}s)`, 'success');
+    }
+
+    function applyPreset(preset) {
+      if (!state.media.length) return showNotif('Load Demo Kit or upload media first', 'warning');
+      if (preset === 'aura_hardtekk') {
+        setAspectRatio('1:1', false);
+        state.grade = { contrast: 1.42, brightness: 0.98, saturation: 1.18, vignette: 0.75 };
+        state.overlays.topBar = { enabled: true, text: 'EVERYONE THOUGHT ANIME WAS PEACEFUL', start: 0, end: 5.2 };
+        state.overlays.dropText = { enabled: true, text: 'AURA', time: 5.2 };
+      } else if (preset === 'vn_beatsync') {
+        setAspectRatio('9:16', false);
+        state.grade = { contrast: 1.28, brightness: 1.0, saturation: 1.22, vignette: 0.55 };
+        state.overlays.topBar = { enabled: false, text: '', start: 0, end: 4 };
+        state.overlays.dropText = { enabled: true, text: 'IMMORTAL', time: 5.2 };
+      } else {
+        setAspectRatio('9:16', false);
+        state.grade = { contrast: 1.35, brightness: 1.0, saturation: 1.30, vignette: 0.60 };
+        state.overlays.topBar = { enabled: false, text: '', start: 0, end: 4 };
+        state.overlays.dropText = { enabled: true, text: 'VELOCITY', time: 5.2 };
+      }
+      autoBalanceAndOrder(false);
+      showNotif(`Applied ${preset.replace('_', ' ').toUpperCase()} preset`, 'success');
+    }
+
+    // =========================================================================
+    // 8. UPGRADED "COPY MAIN PROMPT" (DYNAMIC VFX + MULTI-BATCH HOLD PROTOCOL)
+    // =========================================================================
+    function copyMainGeminiPrompt() {
+      const site = state.brand.siteName || 'PulseEdit AI';
+      const wm = state.overlays.watermark.text || `MADE BY ${site.toUpperCase()}`;
+      const prompt = `You are the Master Video Editing Director for "${site}" (a CapCut & VN-style AI web video editor).
+Follow this EXACT 3-STEP WORKFLOW strictly. Do NOT skip steps.
+
+=== PHASE 1 (NOW — REFERENCE ANALYSIS) ===
+I am giving you a reference video / Short / clip (and optionally reference audio).
+1. Analyze ONLY the editing style, NOT the story content:
+   - Aspect ratio ("9:16", "1:1", or "16:9")
+   - Cut rhythm & buildup vs bass-drop timing
+   - Dynamic per-clip CapCut/VN VFX parameters (zoomStart, zoomEnd, focusY, velocityCurve, motion, transitionIn, shakeIntensity, flashIntensity, rgbSplitAmount, motionBlurStrength, hdrPunch)
+   - Multi-band Beat FX Mapping (HIGH drops, MID hits, LOW pulses)
+   - Color grade (contrast, brightness, saturation, vignette) & Overlays (topBar, dropText, watermark, 3-phase RGB Prism outro)
+2. Show me a short, clean breakdown of the reference style.
+3. Then STOP and say exactly:
+   "Please upload your assets (images, clips, videos, shorts, or music — any length or size). Send them in as many messages as you need; I will hold until you write DONE."
+
+=== PHASE 1.5 (STRICT MULTI-BATCH HOLD PROTOCOL) ===
+CRITICAL RULE: When I upload images, clips, videos, or music in follow-up messages:
+- If I do NOT explicitly write the word "DONE" (or if I tell you to hold / wait / more coming), DO NOT generate the JSON and DO NOT proceed to Phase 2.
+- ONLY count/list the assets received so far and reply:
+  "Received X asset(s) so far. Are you done uploading? If yes, reply 'DONE' to generate the edit — otherwise send your next batch."
+- Keep holding across unlimited messages until I explicitly write "DONE".
+
+=== PHASE 2 (ONLY AFTER I WRITE "DONE") ===
+1. THINK PROFESSIONALLY before arranging:
+   - DO NOT blindly keep my upload order. Put calm/bright establishing shots in the buildup, save the darkest/highest-aura action shots for the bass drop & HIGH beats, and alternate color contrast.
+   - 100% ASSET COVERAGE RULE: EVERY uploaded asset MUST appear at least once before any asset repeats, with ZERO back-to-back duplicate clips.
+   - FULL-BLEED FRAMING: Use "cover" with logo-safe zoomStart (1.16+) on 1:1 / 9:16 posters so there are NO unwanted blurred sidebars and NO exposed streaming logos. Only use "blurBg" if an asset is genuinely incompatible.
+   - Balance ALL audio/video length mismatches cleanly.
+2. Output:
+   A) A brief bullet list of your professional ordering & VFX decisions.
+   B) ONE single copy-pasteable JSON block wrapped in \`\`\`json ... \`\`\` matching "${site}" v2.1's EXACT dynamic schema:
+
+\`\`\`json
+{
+  "pulseEditImport": true,
+  "directorReasoning": "Short summary of mood ordering and dynamic VFX",
+  "aspectRatio": "1:1",
+  "audioOffset": 0,
+  "musicVibe": "hardtekk",
+  "grade": { "contrast": 1.4, "brightness": 0.98, "saturation": 1.18, "vignette": 0.72 },
+  "topBar": { "enabled": true, "text": "YOUR HOOK HERE", "start": 0, "end": 5.5 },
+  "dropText": { "enabled": true, "text": "AURA", "time": 5.5 },
+  "watermark": { "enabled": true, "text": "${wm}" },
+  "outro": { "enabled": true, "title": "${site.toUpperCase()}", "duration": 2.5 },
+  "clips": [
+    {
+      "assetName": "exact_uploaded_filename",
+      "mediaIndex": 0,
+      "duration": 1.2,
+      "srcStart": 0,
+      "speed": 1.0,
+      "fitMode": "cover",
+      "zoomStart": 1.16,
+      "zoomEnd": 1.28,
+      "focusX": 0,
+      "focusY": -0.04,
+      "velocityCurve": "quartOut",
+      "motion": "pushIn",
+      "transitionIn": "whiteFlash",
+      "beatTier": "high",
+      "shakeIntensity": 0.9,
+      "flashIntensity": 0.8,
+      "rgbSplitAmount": 0.8,
+      "motionBlurStrength": 0.6,
+      "hdrPunch": 1.2
+    }
+  ]
+}
+\`\`\`
+
+ALLOWED VALUES:
+- aspectRatio: "9:16" | "1:1" | "16:9"
+- fitMode: "cover" | "blurBg" | "contain"
+- velocityCurve: "quartOut" | "quartIn" | "expoOut" | "cubic" | "bounce" | "stutter" | "elasticSnap"
+- motion: "pushIn" | "pullOut" | "snapZoomOut" | "panLeft" | "panRight" | "tiltShake" | "orbitPulse" | "none"
+- transitionIn: "hard" | "whiteFlash" | "blackFlash" | "zoomPunch" | "sliceSplit" | "whipLeft" | "whipRight" | "whipUp" | "whipDown" | "glitchTear" | "dissolve"
+- beatTier: "high" | "mid" | "low"
+
+Begin PHASE 1 now using my reference video/audio below.`;
+
+      copyTextToClipboard(prompt, 'Copied v2.1 Main Prompt (with Multi-Batch Hold Protocol)!');
+    }
+
+    function copyTermuxLauncherScript() {
+      const script = `mkdir -p ~/.shortcuts && cat << 'EOF' > ~/.shortcuts/PulseEdit.sh
+#!/data/data/com.termux/files/usr/bin/bash
+pkill -f "http.server 8765" 2>/dev/null
+cd ~/storage/downloads
+nohup python3 -m http.server 8765 >/dev/null 2>&1 &
+sleep 1
+termux-open-url "http://localhost:8765/pulse_edit_ai.html"
+EOF
+chmod +x ~/.shortcuts/PulseEdit.sh
+echo "Shortcut ready! Add Termux:Widget to your iQOO Neo 10 home screen."`;
+      copyTextToClipboard(script, 'Copied Termux 1-Tap Launcher Script!');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showNotif(successMsg, 'success');
+      } catch (_) {
+        showNotif('Copy failed — please copy manually', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 9. REAL 2-STEP GEMINI API KEY HEALTH CHECKER + JSON IMPORTER
+    // =========================================================================
+    function saveCustomApiKey(val) {
+      safeStorage.set('pe_gemini_key', (val || '').trim());
+      updateApiQuickPill();
+    }
+
+    function updateApiQuickPill() {
+      const pill = document.getElementById('api-quick-pill');
+      const key = safeStorage.get('pe_gemini_key', '');
+      const verifiedModel = safeStorage.get('pe_verified_model', '');
+      if (!pill) return;
+      if (key && verifiedModel) {
+        pill.textContent = `API: ${verifiedModel.replace('models/', '')}`;
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+      } else if (key) {
+        pill.textContent = 'API: Key Saved';
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400';
+      } else {
+        pill.textContent = 'API: Offline / Auto';
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-500/20 txt-muted';
+      }
+    }
+
+    async function checkGeminiApiKey() {
+      const key = (document.getElementById('custom-api-key').value || '').trim();
+      const pill = document.getElementById('api-health-pill');
+      const detail = document.getElementById('api-health-detail');
+      const btn = document.getElementById('btn-check-key');
+      if (!key) return showNotif('Paste your Gemini API key first', 'warning');
+
+      saveCustomApiKey(key);
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      pill.textContent = 'Testing...';
+      pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400';
+      detail.textContent = 'Step 1/2: Discovering available generateContent models...';
+
+      const t0 = performance.now();
+      try {
+        // Step 1: GET /v1beta/models with x-goog-api-key header
+        const listResp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          method: 'GET',
+          headers: { 'x-goog-api-key': key }
+        });
+        if (!listResp.ok) {
+          const errJson = await listResp.json().catch(() => ({}));
+          const msg = errJson?.error?.message || `HTTP ${listResp.status}`;
+          if (listResp.status === 429) {
+            pill.textContent = 'Rate Limited (429)';
+            pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400';
+          } else {
+            pill.textContent = `Invalid (${listResp.status})`;
+            pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400';
+          }
+          detail.textContent = `Step 1 Failed: ${msg}`;
+          showNotif(`API Key check failed: ${msg}`, 'error');
+          return;
+        }
+
+        const listData = await listResp.json();
+        const genModels = (listData.models || []).filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'));
+        const priority = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3-flash-preview'];
+        let chosen = null;
+        for (const p of priority) {
+          chosen = genModels.find(m => (m.name || '').includes(p));
+          if (chosen) break;
+        }
+        if (!chosen) chosen = genModels.find(m => (m.name || '').includes('flash')) || genModels[0];
+        if (!chosen) throw new Error('No generateContent models enabled for this key.');
+
+        const modelId = chosen.name.replace(/^models\//, '');
+        detail.textContent = `Step 2/2: Pinging ${modelId} with generateContent...`;
+
+        // Step 2: Live generateContent ping
+        const pingResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply OK' }] }] })
+        });
+        const latency = Math.round(performance.now() - t0);
+
+        if (!pingResp.ok) {
+          const errJson = await pingResp.json().catch(() => ({}));
+          const msg = errJson?.error?.message || `HTTP ${pingResp.status}`;
+          if (pingResp.status === 429) {
+            pill.textContent = 'Rate Limited (429)';
+            pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400';
+            detail.textContent = `Key is valid, but quota is currently rate-limited on ${modelId}: ${msg}`;
+            showNotif('API Key is valid but rate-limited (429)', 'warning');
+          } else {
+            pill.textContent = `Error (${pingResp.status})`;
+            pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400';
+            detail.textContent = `Ping failed on ${modelId}: ${msg}`;
+            showNotif(`Ping failed: ${msg}`, 'error');
+          }
+          return;
+        }
+
+        safeStorage.set('pe_verified_model', modelId);
+        updateApiQuickPill();
+        pill.textContent = `Working (${latency}ms)`;
+        pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400';
+        detail.innerHTML = `<b class="text-emerald-400">Verified!</b> Active model: <b>${modelId}</b> (${latency}ms). Saved automatically for AI Director.`;
+        showNotif(`Gemini API Key Working! (${modelId} • ${latency}ms)`, 'success');
+      } catch (err) {
+        pill.textContent = 'Network / Key Error';
+        pill.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400';
+        detail.textContent = `Error: ${err.message || 'Check internet connection'}`;
+        showNotif(`Check failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check Key';
+      }
+    }
+
+    function normalizeFileName(name) {
+      return (name || '').toLowerCase().replace(/\.[^/.]+$/, '').replace(/[^a-z0-9]/g, '');
+    }
+
+    function importDynamicJSONPlan(plan) {
+      if (!state.media.length) return showNotif('Upload your assets first before importing JSON!', 'warning');
+      if (plan.aspectRatio && ['9:16', '1:1', '16:9'].includes(plan.aspectRatio)) setAspectRatio(plan.aspectRatio, false);
+      if (typeof plan.audioOffset === 'number' && state.audio.buffer) {
+        state.audio.offset = Math.max(0, Math.min(state.audio.buffer.duration - 2, plan.audioOffset));
+      }
+      if (plan.grade) {
+        state.grade.contrast = plan.grade.contrast ?? state.grade.contrast;
+        state.grade.brightness = plan.grade.brightness ?? state.grade.brightness;
+        state.grade.saturation = plan.grade.saturation ?? state.grade.saturation;
+        state.grade.vignette = plan.grade.vignette ?? state.grade.vignette;
+      }
+      if (plan.topBar) state.overlays.topBar = { ...state.overlays.topBar, ...plan.topBar };
+      if (plan.dropText) state.overlays.dropText = { ...state.overlays.dropText, ...plan.dropText };
+      if (plan.watermark) state.overlays.watermark = { ...state.overlays.watermark, ...plan.watermark };
+      if (plan.outro) state.overlays.outro = { ...state.overlays.outro, ...plan.outro };
+
+      const rawClips = Array.isArray(plan.clips) ? plan.clips : [];
+      const seenIds = new Set();
+      const built = [];
+
+      rawClips.forEach((c, idx) => {
+        // v2.1 Smart Asset Matching: exact filename -> normalized basename -> mediaIndex -> round-robin
+        let m = null;
+        if (c.assetName) {
+          m = state.media.find(x => x.name === c.assetName)
+            || state.media.find(x => normalizeFileName(x.name) === normalizeFileName(c.assetName));
+        }
+        if (!m && typeof c.mediaIndex === 'number') {
+          m = state.media[Math.abs(Math.floor(c.mediaIndex)) % state.media.length];
+        }
+        if (!m) m = state.media[idx % state.media.length];
+
+        // Prevent back-to-back duplicate clips
+        if (built.length && built[built.length - 1].mediaId === m.id && state.media.length > 1) {
+          const alt = state.media.find(x => !seenIds.has(x.id) && x.id !== m.id) || state.media.find(x => x.id !== m.id);
+          if (alt) m = alt;
+        }
+        seenIds.add(m.id);
+
+        // NEVER silently override JSON-imported fitMode!
+        built.push(createClipFromMedia(m, {
+          duration: Math.max(0.35, Math.min(6, Number(c.duration) || 1.0)),
+          srcStart: Math.max(0, Number(c.srcStart) || 0),
+          speed: Math.max(0.25, Math.min(3, Number(c.speed) || 1.0)),
+          fitMode: ['cover', 'blurBg', 'contain'].includes(c.fitMode) ? c.fitMode : 'cover',
+          zoomStart: Number(c.zoomStart ?? c.zoom) || 1.16,
+          zoomEnd: Number(c.zoomEnd) || +( (Number(c.zoomStart ?? c.zoom) || 1.16) + 0.12 ).toFixed(2),
+          focusX: Number(c.focusX) || 0,
+          focusY: Number(c.focusY) || 0,
+          velocityCurve: c.velocityCurve || c.easing || 'quartOut',
+          motion: c.motion || 'pushIn',
+          transitionIn: c.transitionIn || 'hard',
+          beatTier: c.beatTier || 'high',
+          shakeIntensity: c.shakeIntensity ?? (c.beatTier === 'high' ? 0.9 : 0.3),
+          flashIntensity: c.flashIntensity ?? (c.beatTier === 'high' ? 0.75 : 0.0),
+          rgbSplitAmount: c.rgbSplitAmount ?? (c.beatTier === 'high' ? 0.8 : 0.0),
+          motionBlurStrength: c.motionBlurStrength ?? 0.5,
+          hdrPunch: c.hdrPunch ?? 1.15,
+          caption: c.caption || ''
+        }));
+      });
+
+      // v2.1 Guarantee 100% Asset Coverage (any missing uploaded asset is injected cleanly)
+      state.media.forEach(m => {
+        if (!seenIds.has(m.id)) {
+          built.push(createClipFromMedia(m, {
+            duration: 0.85, fitMode: 'cover', transitionIn: 'zoomPunch', beatTier: 'high'
+          }));
+        }
+      });
+
+      state.clips = built;
+      state.selectedClipId = built[0]?.id || null;
+      state.currentTime = 0;
+      pushUndoSnapshot();
+      refreshUI();
+      document.getElementById('ai-status-log').innerHTML = `<b>Imported Gemini JSON:</b> ${plan.directorReasoning || `Loaded ${built.length} dynamic clips with 100% asset coverage.`}`;
+      showNotif(`Imported ${built.length} clips (100% asset coverage verified)!`, 'success');
+    }
+
+    async function runAIDirectorOrImport() {
+      const txt = (document.getElementById('ai-prompt').value || '').trim();
+      if (!state.media.length) return showNotif('Upload media or load Demo Kit first', 'warning');
+
+      // 1. Check if user pasted a Gemini JSON block
+      const jsonMatch = txt.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        try {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (parsed && (parsed.pulseEditImport || Array.isArray(parsed.clips))) {
+            if (!state.audio.buffer && document.getElementById('opt-auto-ai-music').checked) {
+              composeProceduralMusic(parsed.musicVibe || 'hardtekk', 18, false);
+            }
+            importDynamicJSONPlan(parsed);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      // 2. Otherwise compose AI Music if needed & run Mood-Ordered Auto-Director
+      if (!state.audio.isCustomUpload && document.getElementById('opt-auto-ai-music').checked) {
+        composeProceduralMusic(document.getElementById('ai-music-vibe').value, 17.5, false);
+      }
+      if (txt.toLowerCase().includes('9:16')) setAspectRatio('9:16', false);
+      else if (txt.toLowerCase().includes('16:9')) setAspectRatio('16:9', false);
+      else if (txt.toLowerCase().includes('1:1')) setAspectRatio('1:1', false);
+
+      autoBalanceAndOrder(true);
+    }
+
+    // =========================================================================
+    // 10. v2.1 REAL-TIME COMPOSITOR (DUAL-FRAME WHIP, CLEAN SLICE, 3-PHASE OUTRO)
+    // =========================================================================
+    function getClipAtTime(t) {
+      let acc = 0;
+      for (let i = 0; i < state.clips.length; i++) {
+        const c = state.clips[i];
+        if (t >= acc && t < acc + c.duration) {
+          return { clip: c, index: i, localTime: t - acc, prevClip: i > 0 ? state.clips[i - 1] : null };
+        }
+        acc += c.duration;
+      }
+      return null;
+    }
+
+    function getActiveBeat(t) {
+      let bestImp = 0, bestTier = null;
+      // v2.1: 155ms persistent impulse so mobile Chrome MediaRecorder never drops fast beat flashes
+      const win = 0.155;
+      for (const b of state.beats) {
+        const dt = t - b.time;
+        if (dt >= 0 && dt < win) {
+          const imp = Math.pow(1 - dt / win, 1.5);
+          if (imp > bestImp) { bestImp = imp; bestTier = b.tier; }
+        }
+      }
+      return { imp: bestImp, tier: bestTier };
+    }
+
+    function renderClipToBuffer(targetCtx, clip, localTime, W, H, beat) {
+      const media = state.media.find(m => m.id === clip.mediaId);
+      targetCtx.fillStyle = '#000';
+      targetCtx.fillRect(0, 0, W, H);
+      if (!media || !media.element) return;
+
+      const el = media.element;
+      if (media.type === 'video') {
+        el.muted = state.audio.muteVideoAudio || state.audio.muted;
+        const tv = (clip.srcStart + localTime * clip.speed) % Math.max(0.1, media.duration);
+        if (Math.abs(el.currentTime - tv) > 0.15) { try { el.currentTime = tv; } catch (_) {} }
+      }
+
+      const mw = media.type === 'video' ? (el.videoWidth || 1280) : (el.naturalWidth || 640);
+      const mh = media.type === 'video' ? (el.videoHeight || 720) : (el.naturalHeight || 640);
+      const p = Math.min(1, Math.max(0, localTime / Math.max(0.05, clip.duration)));
+      const ease = (Easings[clip.velocityCurve] || Easings.quartOut)(p);
+
+      // Dynamic ZoomStart -> ZoomEnd interpolation
+      let zoom = (clip.zoomStart || 1.16) + ((clip.zoomEnd || 1.28) - (clip.zoomStart || 1.16)) * ease;
+      let panX = 0, panY = 0, rot = 0;
+
+      if (clip.motion === 'pullOut' || clip.motion === 'snapZoomOut') zoom = Math.max(clip.zoomStart, clip.zoomEnd) - Math.abs(clip.zoomEnd - clip.zoomStart) * ease;
+      else if (clip.motion === 'panLeft') panX = (0.5 - ease) * W * 0.08;
+      else if (clip.motion === 'panRight') panX = (ease - 0.5) * W * 0.08;
+      else if (clip.motion === 'tiltShake') rot = Math.sin(localTime * 15) * 0.03;
+      else if (clip.motion === 'orbitPulse') { panX = Math.cos(localTime * 6) * W * 0.02; panY = Math.sin(localTime * 6) * H * 0.02; }
+
+      // Multi-band beat reactivity
+      if (beat.imp > 0.01) {
+        const sMul = clip.shakeIntensity ?? 0.8;
+        if (beat.tier === 'high' && sMul > 0) {
+          panX += Math.sin(localTime * 95) * beat.imp * W * 0.026 * sMul;
+          panY += Math.cos(localTime * 110) * beat.imp * H * 0.022 * sMul;
+          rot += Math.sin(localTime * 75) * beat.imp * 0.025 * sMul;
+          zoom += beat.imp * 0.07 * sMul;
+        } else if (beat.tier === 'mid') {
+          zoom += beat.imp * 0.045;
+        } else if (beat.tier === 'low') {
+          zoom += beat.imp * 0.025;
+        }
+      }
+
+      targetCtx.save();
+      const hdrC = +(state.grade.contrast * (0.9 + (clip.hdrPunch || 1) * 0.12)).toFixed(2);
+      if ('filter' in targetCtx) {
+        targetCtx.filter = `contrast(${hdrC}) brightness(${state.grade.brightness}) saturate(${state.grade.saturation})`;
+      }
+
+      if (clip.fitMode === 'blurBg' && media.blurBgCanvas) {
+        targetCtx.drawImage(media.blurBgCanvas, 0, 0, W, H);
+      }
+
+      const fx = (clip.focusX || 0) * W;
+      const fy = (clip.focusY || 0) * H;
+      targetCtx.translate(W / 2 + panX + fx, H / 2 + panY + fy);
+      if (rot) targetCtx.rotate(rot);
+
+      const baseScale = clip.fitMode === 'cover' ? Math.max(W / mw, H / mh) : Math.min(W / mw, H / mh);
+      const dw = mw * baseScale * zoom;
+      const dh = mh * baseScale * zoom;
+      targetCtx.drawImage(el, -dw / 2, -dh / 2, dw, dh);
+      targetCtx.restore();
+    }
+
+    function renderFrame(t) {
+      try {
+        const W = state.width, H = state.height;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+
+        const clipsDur = getClipsDuration();
+        if (state.overlays.outro.enabled && t >= clipsDur) {
+          render3PhasePrismOutro(t - clipsDur, state.overlays.outro.duration, W, H);
+          return;
+        }
+
+        const active = getClipAtTime(t);
+        if (!active) return;
+        const { clip, localTime, prevClip } = active;
+        const beat = getActiveBeat(t);
+
+        // Render incoming frame to currFrameCanvas
+        renderClipToBuffer(currFrameCtx, clip, localTime, W, H, beat);
+
+        const transDur = Math.min(0.24, clip.duration * 0.45);
+        const transP = localTime < transDur ? localTime / transDur : 1;
+        const transE = Easings.quartOut(transP);
+
+        // v2.1 FIX #1: Seamless Dual-Frame Whip Transitions (ZERO black gaps!)
+        if (transP < 1 && ['whipLeft', 'whipRight', 'whipUp', 'whipDown'].includes(clip.transitionIn)) {
+          if (prevClip) renderClipToBuffer(prevFrameCtx, prevClip, prevClip.duration - 0.02, W, H, { imp: 0, tier: null });
+          else { prevFrameCtx.fillStyle = '#000'; prevFrameCtx.fillRect(0, 0, W, H); }
+
+          const dx = Math.round(transE * W);
+          const dy = Math.round(transE * H);
+          if (clip.transitionIn === 'whipLeft') {
+            ctx.drawImage(prevFrameCanvas, -dx, 0);
+            ctx.drawImage(currFrameCanvas, W - dx, 0);
+          } else if (clip.transitionIn === 'whipRight') {
+            ctx.drawImage(prevFrameCanvas, dx, 0);
+            ctx.drawImage(currFrameCanvas, dx - W, 0);
+          } else if (clip.transitionIn === 'whipUp') {
+            ctx.drawImage(prevFrameCanvas, 0, -dy);
+            ctx.drawImage(currFrameCanvas, 0, H - dy);
+          } else {
+            ctx.drawImage(prevFrameCanvas, 0, dy);
+            ctx.drawImage(currFrameCanvas, 0, dy - H);
+          }
+          // Directional motion-blur streak overlay
+          ctx.save();
+          ctx.globalAlpha = 0.28 * (1 - transP);
+          ctx.drawImage(currFrameCanvas, clip.transitionIn === 'whipLeft' ? 18 : -18, 0);
+          ctx.restore();
+        }
+        // v2.1 FIX #2: Seamless Full-Width Integer-Aligned sliceSplit (ZERO torn side fringes!)
+        else if (transP < 1 && clip.transitionIn === 'sliceSplit') {
+          if (prevClip) renderClipToBuffer(prevFrameCtx, prevClip, prevClip.duration - 0.02, W, H, { imp: 0, tier: null });
+          const slices = 6;
+          for (let i = 0; i < slices; i++) {
+            const y0 = Math.floor((i * H) / slices);
+            const y1 = Math.floor(((i + 1) * H) / slices);
+            const sh = y1 - y0;
+            const dir = i % 2 === 0 ? 1 : -1;
+            const shift = Math.floor(transE * W) * dir;
+            ctx.drawImage(prevFrameCanvas, 0, y0, W, sh, shift, y0, W, sh);
+            ctx.drawImage(currFrameCanvas, 0, y0, W, sh, shift - dir * W, y0, W, sh);
+          }
+        }
+        else if (transP < 1 && clip.transitionIn === 'zoomPunch') {
+          const sc = 1.48 - 0.48 * transE;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(sc, sc);
+          ctx.drawImage(currFrameCanvas, -W / 2, -H / 2);
+          ctx.restore();
+        }
+        else if (transP < 1 && clip.transitionIn === 'glitchTear') {
+          ctx.drawImage(currFrameCanvas, 0, 0);
+          for (let i = 0; i < 6; i++) {
+            const sy = Math.floor(Math.random() * H);
+            const sh = Math.floor(20 + Math.random() * 50);
+            const ox = Math.floor((Math.random() - 0.5) * W * 0.16 * (1 - transP));
+            ctx.drawImage(currFrameCanvas, 0, sy, W, sh, ox, sy, W, sh);
+          }
+        }
+        else if (transP < 1 && clip.transitionIn === 'dissolve') {
+          if (prevClip) {
+            renderClipToBuffer(prevFrameCtx, prevClip, prevClip.duration - 0.02, W, H, { imp: 0, tier: null });
+            ctx.drawImage(prevFrameCanvas, 0, 0);
+          }
+          ctx.save(); ctx.globalAlpha = transP; ctx.drawImage(currFrameCanvas, 0, 0); ctx.restore();
+        }
+        else {
+          ctx.drawImage(currFrameCanvas, 0, 0);
+        }
+
+        // RGB Chromatic Split on HIGH beats
+        if (beat.imp > 0.08 && beat.tier === 'high' && (clip.rgbSplitAmount || 0) > 0.05) {
+          const shift = Math.round(beat.imp * W * 0.018 * clip.rgbSplitAmount);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = Math.min(0.55, 0.35 * beat.imp * clip.rgbSplitAmount);
+          ctx.drawImage(currFrameCanvas, -shift, 0);
+          ctx.drawImage(currFrameCanvas, shift, 0);
+          ctx.restore();
+        }
+
+        // White / Black Flash (persistent 155ms on beats so mobile MediaRecorder captures cleanly)
+        let wAlpha = 0;
+        if (transP < 1 && clip.transitionIn === 'whiteFlash') wAlpha = Math.max(wAlpha, (1 - transP) * 0.92);
+        if (beat.imp > 0.05 && beat.tier === 'high' && (clip.flashIntensity || 0) > 0.05) {
+          wAlpha = Math.max(wAlpha, beat.imp * 0.62 * clip.flashIntensity);
+        }
+        if (wAlpha > 0.01) {
+          ctx.fillStyle = `rgba(255,255,255,${wAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (transP < 1 && clip.transitionIn === 'blackFlash') {
+          ctx.fillStyle = `rgba(0,0,0,${(1 - transP).toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Dark Edge Vignette
+        if (state.grade.vignette > 0.02) {
+          const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72);
+          vg.addColorStop(0, 'rgba(0,0,0,0)');
+          vg.addColorStop(1, `rgba(0,0,0,${(state.grade.vignette * 0.92).toFixed(2)})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // Top White Hook Bar
+        const tb = state.overlays.topBar;
+        if (tb.enabled && tb.text.trim() && t >= tb.start && t <= tb.end) {
+          const barH = Math.round(H * 0.13);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, W, barH);
+          ctx.fillStyle = '#09090b';
+          ctx.font = `900 ${Math.round(W * 0.044)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          wrapCanvasText(ctx, tb.text.toUpperCase(), W / 2, barH / 2, W * 0.9, Math.round(W * 0.05));
+        }
+
+        // Drop Impact Glow Text
+        const dtCfg = state.overlays.dropText;
+        if (dtCfg.enabled && dtCfg.text.trim() && t >= dtCfg.time && t <= dtCfg.time + 0.85) {
+          const p = (t - dtCfg.time) / 0.85;
+          const sc = 1.45 - Easings.quartOut(p) * 0.45;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(sc, sc);
+          ctx.globalAlpha = p < 0.75 ? 1 : (1 - p) / 0.25;
+          ctx.font = `900 ${Math.round(W * 0.14)}px Inter, sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.shadowColor = '#06b6d4'; ctx.shadowBlur = 28;
+          const grad = ctx.createLinearGradient(0, -60, 0, 60);
+          grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#67e8f9'); grad.addColorStop(1, '#3b82f6');
+          ctx.fillStyle = grad;
+          ctx.fillText(dtCfg.text.toUpperCase(), 0, 0);
+          ctx.restore();
+        }
+
+        // Bottom Watermark with Dark Scrim for Guaranteed Readability
+        const wm = state.overlays.watermark;
+        if (wm.enabled && wm.text.trim()) {
+          const scrim = ctx.createLinearGradient(0, H * 0.86, 0, H);
+          scrim.addColorStop(0, 'rgba(0,0,0,0)');
+          scrim.addColorStop(1, 'rgba(0,0,0,0.75)');
+          ctx.fillStyle = scrim;
+          ctx.fillRect(0, H * 0.86, W, H * 0.14);
+
+          ctx.save();
+          ctx.font = `700 ${Math.round(W * 0.028)}px Cinzel, Georgia, serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          ctx.fillStyle = `rgba(255,255,255,${(0.78 + beat.imp * 0.22).toFixed(2)})`;
+          ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 6;
+          ctx.fillText(wm.text.toUpperCase(), W / 2, H - Math.round(H * 0.04));
+          ctx.restore();
+        }
+      } catch (_) {}
+    }
+
+    // v2.1 FIX #5: Animated 3-Phase Radial RGB Prism Outro
+    function render3PhasePrismOutro(ot, dur, W, H) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+      const title = (state.overlays.outro.title || state.brand.siteName || 'PULSEEDIT AI').toUpperCase();
+      const sub = `MADE WITH ${(state.brand.siteName || 'PULSEEDIT AI').toUpperCase()}`;
+      const fontSize = Math.round(W * 0.105);
+
+      // Phase 3 Fade-out alpha
+      const fadeOut = ot > 1.90 ? Math.max(0, 1 - (ot - 1.90) / Math.max(0.3, dur - 1.90)) : 1;
+
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+
+      // Phase 1 (0.0s - 0.45s): Explosive Radial RGB Prism Light Streaks zooming inward
+      if (ot < 0.55) {
+        const p1 = Math.min(1, ot / 0.45);
+        const burst = 1 - Easings.quartOut(p1);
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2;
+          const rIn = W * (0.08 + burst * 0.25);
+          const rOut = W * (0.35 + burst * 0.55);
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,30,90,0.65)' : (i % 3 === 1 ? 'rgba(0,235,255,0.65)' : 'rgba(139,92,246,0.55)');
+          ctx.lineWidth = 3 + burst * 7;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * rIn, Math.sin(ang) * rIn);
+          ctx.lineTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (ot < 0.14) {
+          ctx.fillStyle = `rgba(255,255,255,${((1 - ot / 0.14) * 0.65).toFixed(2)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      // Phase 2 & 3: 3D Extruded Metallic Text + Rhythmic RGB Glitch Jitter + Specular Sweep
+      const pZoom = Math.min(1, ot / 0.45);
+      const scale = 1.42 - Easings.quartOut(pZoom) * 0.42;
+      const inGlitch = ot >= 0.45 && ot <= 1.90;
+      const jitterX = inGlitch ? Math.sin(ot * 52) * 5 + (Math.random() - 0.5) * 4 : 0;
+      const split = ot < 0.45 ? 8 + (1 - pZoom) * 34 : (inGlitch ? 5 + Math.abs(Math.sin(ot * 18)) * 7 : 3);
+
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(scale, scale);
+      ctx.font = `900 ${fontSize}px Inter, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+      // 3D Extrusion depth shadow
+      ctx.fillStyle = '#18181b';
+      for (let d = 6; d >= 1; d--) ctx.fillText(title, d * 0.8, d * 1.1);
+
+      // RGB Chromatic Layers
+      ctx.fillStyle = 'rgba(255, 25, 85, 0.85)';
+      ctx.fillText(title, -split + jitterX, 0);
+      ctx.fillStyle = 'rgba(0, 230, 255, 0.85)';
+      ctx.fillText(title, split - jitterX, 0);
+
+      // Moving Metallic Specular Highlight Sweep
+      const sweepX = ((ot * 0.9) % 1.6 - 0.8) * W;
+      const metal = ctx.createLinearGradient(sweepX - 120, -fontSize / 2, sweepX + 120, fontSize / 2);
+      metal.addColorStop(0, '#9ca3af');
+      metal.addColorStop(0.45, '#f4f4f5');
+      metal.addColorStop(0.5, '#ffffff');
+      metal.addColorStop(0.6, '#d4d4d8');
+      metal.addColorStop(1, '#71717a');
+      ctx.fillStyle = metal;
+      ctx.fillText(title, 0, 0);
+
+      // Subtitle
+      ctx.font = `700 ${Math.round(W * 0.028)}px Cinzel, Georgia, serif`;
+      ctx.fillStyle = 'rgba(212, 212, 216, 0.9)';
+      ctx.fillText(sub, 0, fontSize * 0.85);
+      ctx.restore();
+
+      // Subtle scanlines during Phase 2
+      if (inGlitch) {
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
+      }
+    }
+
+    function wrapCanvasText(c, text, x, y, maxW, lineH) {
+      const words = text.split(' ');
+      let lines = [], cur = '';
+      for (const w of words) {
+        const test = cur ? cur + ' ' + w : w;
+        if (c.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+        else cur = test;
+      }
+      if (cur) lines.push(cur);
+      const startY = y - ((lines.length - 1) * lineH) / 2;
+      lines.forEach((l, i) => c.fillText(l, x, startY + i * lineH));
+    }
+
+    // =========================================================================
+    // 11. TIMELINE UI, DRAG-AND-DROP REORDERING & INSPECTOR SYNC
+    // =========================================================================
+    let draggedClipIdx = null;
+    function renderTimeline() {
+      const totalDur = getTotalDuration();
+      const inner = document.getElementById('timeline-inner');
+      inner.style.width = `${Math.max(document.getElementById('timeline-scroll').clientWidth - 24, Math.ceil(totalDur * 55))}px`;
+
+      let rulerHtml = '';
+      for (let s = 0; s <= Math.ceil(totalDur); s++) {
+        rulerHtml += `<div class="absolute top-0 bottom-0 border-l border-zinc-700/60 pl-1" style="left:${(s / totalDur) * 100}%">${s}s</div>`;
+      }
+      document.getElementById('timeline-ruler').innerHTML = rulerHtml;
+
+      const track = document.getElementById('clips-track');
+      document.getElementById('clip-count-badge').textContent = `${state.clips.length} clips`;
+      if (!state.clips.length) {
+        track.innerHTML = `<div class="w-full text-center text-[11px] txt-muted">Upload media or Load Demo Kit</div>`;
+      } else {
+        let html = state.clips.map((c, idx) => {
+          const m = state.media.find(x => x.id === c.mediaId);
+          const pct = (c.duration / totalDur) * 100;
+          const sel = c.id === state.selectedClipId;
+          return `
+            <div draggable="true" ondragstart="onClipDragStart(${idx})" ondragover="event.preventDefault()" ondrop="onClipDrop(${idx})"
+                 onclick="selectClip('${c.id}')" style="width:${pct}%"
+                 class="h-full min-w-[38px] relative rounded-md overflow-hidden cursor-pointer border ${sel ? 'border-cyan-400 clip-selected' : 'border-zinc-700/70'} bg-zinc-900 shrink-0">
+              ${m ? `<img src="${m.thumb}" class="w-full h-full object-cover opacity-55 pointer-events-none" />` : ''}
+              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/40 p-1 flex flex-col justify-between pointer-events-none">
+                <span class="text-[9px] font-bold text-white truncate">${idx + 1}. ${c.name}</span>
+                <span class="text-[9px] font-mono text-cyan-300">${c.duration.toFixed(1)}s</span>
+              </div>
+            </div>`;
+        }).join('');
+        if (state.overlays.outro.enabled) {
+          html += `<div style="width:${(state.overlays.outro.duration / totalDur) * 100}%" class="h-full min-w-[44px] rounded-md border border-fuchsia-500/50 bg-zinc-950 flex flex-col items-center justify-center text-[9px] font-bold text-fuchsia-400 shrink-0"><span>PRISM</span><span class="font-mono text-[8px]">${state.overlays.outro.duration}s</span></div>`;
+        }
+        track.innerHTML = html;
+      }
+
+      document.getElementById('beat-count-badge').textContent = `${state.beats.length} beats`;
+      document.getElementById('beats-track').innerHTML = state.beats
+        .filter(b => b.time <= totalDur)
+        .map(b => {
+          const col = b.tier === 'high' ? 'bg-rose-500' : (b.tier === 'mid' ? 'bg-amber-400' : 'bg-cyan-400');
+          return `<div class="absolute top-1 w-2.5 h-2.5 -ml-1 rotate-45 ${col}" style="left:${(b.time / totalDur) * 100}%" title="${b.tier.toUpperCase()} @ ${b.time}s"></div>`;
+        }).join('');
+
+      document.getElementById('time-total').textContent = formatTime(totalDur);
+      updatePlayheadPosition();
+      drawWaveform();
+    }
+
+    function onClipDragStart(idx) {
+      if (state.screenLocked) return showNotif('Unlock Screen Lock to reorder clips', 'warning');
+      draggedClipIdx = idx;
+    }
+    function onClipDrop(targetIdx) {
+      if (state.screenLocked || draggedClipIdx === null || draggedClipIdx === targetIdx) return;
+      const [item] = state.clips.splice(draggedClipIdx, 1);
+      state.clips.splice(targetIdx, 0, item);
+      draggedClipIdx = null;
+      pushUndoSnapshot();
+      refreshUI();
+      showNotif('Reordered clip on timeline', 'info');
+    }
+
+    function drawWaveform() {
+      const wf = document.getElementById('waveform-canvas');
+      const box = document.getElementById('waveform-container');
+      const w = box.clientWidth || 960, h = box.clientHeight || 36;
+      wf.width = w; wf.height = h;
+      const g = wf.getContext('2d');
+      g.clearRect(0, 0, w, h);
+      if (!state.audio.buffer) return;
+      const d = state.audio.buffer.getChannelData(0);
+      const sr = state.audio.buffer.sampleRate;
+      const start = Math.floor((state.audio.offset || 0) * sr);
+      const vis = Math.floor(getTotalDuration() * sr);
+      const step = Math.max(1, Math.floor(vis / w));
+      g.fillStyle = '#06b6d4';
+      for (let x = 0; x < w; x++) {
+        const idx = start + x * step;
+        if (idx >= d.length) break;
+        let peak = 0;
+        for (let j = 0; j < step && idx + j < d.length; j += Math.max(1, Math.floor(step / 10))) {
+          const v = Math.abs(d[idx + j]);
+          if (v > peak) peak = v;
+        }
+        const bh = Math.max(2, peak * h * 0.9);
+        g.fillRect(x, (h - bh) / 2, 1.5, bh);
+      }
+    }
+
+    function updatePlayheadPosition() {
+      const pct = Math.min(100, Math.max(0, (state.currentTime / getTotalDuration()) * 100));
+      document.getElementById('playhead').style.left = `${pct}%`;
+      document.getElementById('time-current').textContent = formatTime(state.currentTime);
+    }
+
+    function selectClip(id) { state.selectedClipId = id; renderTimeline(); syncInspector(); }
+    function moveSelectedClip(dir) {
+      if (state.screenLocked) return showNotif('Unlock Screen Lock first', 'warning');
+      const i = state.clips.findIndex(c => c.id === state.selectedClipId);
+      if (i === -1 || i + dir < 0 || i + dir >= state.clips.length) return;
+      const [item] = state.clips.splice(i, 1);
+      state.clips.splice(i + dir, 0, item);
+      pushUndoSnapshot();
+      refreshUI();
+    }
+    function splitSelectedClip() {
+      const i = state.clips.findIndex(c => c.id === state.selectedClipId);
+      if (i === -1 || state.clips[i].duration < 0.6) return showNotif('Select a clip >= 0.6s to split', 'warning');
+      const half = +(state.clips[i].duration / 2).toFixed(2);
+      const clone = JSON.parse(JSON.stringify(state.clips[i]));
+      clone.id = uid(); state.clips[i].duration = half; clone.duration = half;
+      state.clips.splice(i + 1, 0, clone);
+      pushUndoSnapshot(); refreshUI();
+    }
+    function duplicateSelectedClip() {
+      const i = state.clips.findIndex(c => c.id === state.selectedClipId);
+      if (i === -1) return;
+      const clone = JSON.parse(JSON.stringify(state.clips[i]));
+      clone.id = uid();
+      state.clips.splice(i + 1, 0, clone);
+      state.selectedClipId = clone.id;
+      pushUndoSnapshot(); refreshUI();
+    }
+    function deleteSelectedClip() {
+      const i = state.clips.findIndex(c => c.id === state.selectedClipId);
+      if (i === -1) return;
+      state.clips.splice(i, 1);
+      state.selectedClipId = state.clips[Math.max(0, i - 1)]?.id || null;
+      pushUndoSnapshot(); refreshUI();
+    }
+    function snapAllClipsToBeats(notify = true) {
+      if (!state.clips.length || state.beats.length < 2) return showNotif('Need clips & detected beats first', 'warning');
+      let cur = 0;
+      state.clips.forEach(c => {
+        const nb = state.beats.find(b => b.time > cur + 0.35);
+        if (nb) { c.duration = +(Math.min(3.0, Math.max(0.35, nb.time - cur))).toFixed(2); cur = nb.time; }
+      });
+      pushUndoSnapshot(); refreshUI();
+      if (notify) showNotif('Snapped clips to multi-band beats!', 'success');
+    }
+
+    function syncInspector() {
+      const c = state.clips.find(x => x.id === state.selectedClipId);
+      document.getElementById('clip-inspector-empty').classList.toggle('hidden', !!c);
+      document.getElementById('clip-inspector-body').classList.toggle('hidden', !c);
+      if (c) {
+        document.getElementById('insp-clip-name').textContent = c.name;
+        document.getElementById('insp-clip-type').textContent = c.type.toUpperCase();
+        document.getElementById('insp-duration').value = c.duration;
+        document.getElementById('val-dur').textContent = `${c.duration.toFixed(2)}s`;
+        document.getElementById('insp-zoom-start').value = c.zoomStart;
+        document.getElementById('val-zoom-start').textContent = `${c.zoomStart.toFixed(2)}x`;
+        document.getElementById('insp-zoom-end').value = c.zoomEnd;
+        document.getElementById('val-zoom-end').textContent = `${c.zoomEnd.toFixed(2)}x`;
+        document.getElementById('insp-focus-y').value = c.focusY || 0;
+        document.getElementById('val-focus-y').textContent = (c.focusY || 0).toFixed(2);
+        document.getElementById('insp-transition').value = c.transitionIn;
+        document.getElementById('insp-motion').value = c.motion;
+        document.getElementById('insp-shake').value = c.shakeIntensity ?? 0.8;
+        document.getElementById('val-shake').textContent = (c.shakeIntensity ?? 0.8).toFixed(1);
+        document.getElementById('insp-rgb').value = c.rgbSplitAmount ?? 0.7;
+        document.getElementById('val-rgb').textContent = (c.rgbSplitAmount ?? 0.7).toFixed(1);
+      }
+      document.getElementById('grade-contrast').value = state.grade.contrast;
+      document.getElementById('val-contrast').textContent = state.grade.contrast.toFixed(2);
+      document.getElementById('grade-vignette').value = state.grade.vignette;
+      document.getElementById('val-vignette').textContent = state.grade.vignette.toFixed(2);
+      document.getElementById('opt-topbar-on').checked = state.overlays.topBar.enabled;
+      document.getElementById('opt-topbar-text').value = state.overlays.topBar.text;
+      document.getElementById('opt-drop-on').checked = state.overlays.dropText.enabled;
+      document.getElementById('opt-drop-text').value = state.overlays.dropText.text;
+      document.getElementById('opt-drop-time').value = state.overlays.dropText.time;
+      syncDefaultsUI();
+    }
+
+    function updateSelectedClip(k, v) {
+      const c = state.clips.find(x => x.id === state.selectedClipId);
+      if (!c) return;
+      c[k] = v;
+      syncInspector(); renderTimeline(); renderFrame(state.currentTime);
+    }
+    function setClipFitPreset(mode) {
+      const c = state.clips.find(x => x.id === state.selectedClipId) || state.clips[0];
+      if (!c) return;
+      c.fitMode = mode; c.focusX = 0; c.focusY = 0;
+      c.zoomStart = mode === 'cover' ? 1.16 : 1.0;
+      c.zoomEnd = mode === 'cover' ? 1.26 : 1.05;
+      pushUndoSnapshot(); refreshUI();
+    }
+    function fitCurrentClipInside() {
+      const active = getClipAtTime(state.currentTime);
+      const c = active?.clip || state.clips.find(x => x.id === state.selectedClipId);
+      if (!c) return;
+      state.selectedClipId = c.id;
+      setClipFitPreset('blurBg');
+      showNotif('Fitted clip inside screen (Blur BG)', 'info');
+    }
+    function updateGrade(k, v) { state.grade[k] = v; syncInspector(); renderFrame(state.currentTime); }
+    function updateOverlay(g, k, v) { state.overlays[g][k] = v; renderTimeline(); renderFrame(state.currentTime); }
+    function updateAudioSetting(k, v) {
+      state.audio[k] = v;
+      if (k === 'volume') { document.getElementById('val-vol').textContent = `${Math.round(v * 100)}%`; if (audioGainNode) audioGainNode.gain.value = state.audio.muted ? 0 : v; }
+      if (k === 'offset') { document.getElementById('val-offset').textContent = `${v.toFixed(1)}s`; detectMultiBandBeats(); drawWaveform(); }
+    }
+    function refreshUI() {
+      document.getElementById('stage-empty').classList.toggle('hidden', state.clips.length > 0);
+      document.getElementById('stage-play-overlay').classList.toggle('hidden', state.isPlaying || state.isExporting || !state.clips.length);
+      renderTimeline(); syncInspector(); renderFrame(state.currentTime);
+    }
+
+    // =========================================================================
+    // 12. PLAYBACK, SEAMLESS EXPONENTIAL AUDIO FADE-OUT & PREFLIGHT EXPORT
+    // =========================================================================
+    function startAudioFrom(timeSec, destNode = null) {
+      stopAudioOnly();
+      if (!state.audio.buffer) return;
+      const ctxA = ensureAudioCtx();
+      if (!ctxA) return;
+      audioSourceNode = ctxA.createBufferSource();
+      audioSourceNode.buffer = state.audio.buffer;
+
+      const vol = state.audio.muted ? 0.0001 : Math.max(0.0001, state.audio.volume);
+      const now = ctxA.currentTime;
+      const rem = Math.max(0.15, getTotalDuration() - timeSec);
+
+      // Seamless exponentialRampToValueAtTime fade-out over the final 1.0s
+      audioGainNode.gain.cancelScheduledValues(now);
+      audioGainNode.gain.setValueAtTime(vol, now);
+      if (rem > 1.15 && !state.audio.muted) {
+        audioGainNode.gain.setValueAtTime(vol, now + rem - 1.0);
+        audioGainNode.gain.exponentialRampToValueAtTime(0.0001, now + rem);
+      }
+
+      audioSourceNode.connect(audioGainNode);
+      if (destNode) audioGainNode.connect(destNode);
+      const off = ((state.audio.offset || 0) + timeSec) % Math.max(0.1, state.audio.buffer.duration);
+      if (state.audio.buffer.duration < getTotalDuration()) audioSourceNode.loop = true;
+      audioSourceNode.start(0, off);
+    }
+    function stopAudioOnly() {
+      if (audioSourceNode) { try { audioSourceNode.stop(); audioSourceNode.disconnect(); } catch (_) {} audioSourceNode = null; }
+    }
+
+    function togglePlay() { state.isPlaying ? stopPlayback() : startPlayback(); }
+    function startPlayback() {
+      if (!state.clips.length) return showNotif('Add clips or Load Demo Kit first', 'warning');
+      if (state.currentTime >= getTotalDuration() - 0.05) state.currentTime = 0;
+      state.isPlaying = true;
+      document.getElementById('icon-play').classList.add('hidden');
+      document.getElementById('icon-pause').classList.remove('hidden');
+      document.getElementById('label-play').textContent = 'Pause';
+      document.getElementById('stage-play-overlay').classList.add('hidden');
+      startAudioFrom(state.currentTime);
+      lastFrameTs = performance.now();
+      rafId = requestAnimationFrame(playbackTick);
+    }
+    function stopPlayback() {
+      state.isPlaying = false;
+      document.getElementById('icon-play').classList.remove('hidden');
+      document.getElementById('icon-pause').classList.add('hidden');
+      document.getElementById('label-play').textContent = 'Play';
+      document.getElementById('stage-play-overlay').classList.toggle('hidden', !state.clips.length || state.isExporting);
+      stopAudioOnly();
+      if (rafId) cancelAnimationFrame(rafId);
+    }
+    function jumpToStart() {
+      state.currentTime = 0;
+      if (state.isPlaying) startAudioFrom(0);
+      updatePlayheadPosition(); renderFrame(0);
+    }
+    function toggleMute() {
+      state.audio.muted = !state.audio.muted;
+      document.getElementById('icon-vol-on').classList.toggle('hidden', state.audio.muted);
+      document.getElementById('icon-vol-off').classList.toggle('hidden', !state.audio.muted);
+      if (audioGainNode) audioGainNode.gain.value = state.audio.muted ? 0.0001 : state.audio.volume;
+    }
+
+    function playbackTick(now) {
+      if (!state.isPlaying) return;
+      const dt = Math.min(0.1, (now - lastFrameTs) / 1000);
+      lastFrameTs = now;
+      state.currentTime += dt;
+      const total = getTotalDuration();
+      if (state.currentTime >= total) {
+        if (state.isExporting) { finishVideoExport(); return; }
+        state.currentTime = 0;
+        startAudioFrom(0);
+      }
+      renderFrame(state.currentTime);
+      updatePlayheadPosition();
+      if (state.isExporting) {
+        const pct = Math.min(100, Math.round((state.currentTime / total) * 100));
+        document.getElementById('export-pct').textContent = `${pct}%`;
+        document.getElementById('export-bar').style.width = `${pct}%`;
+      }
+      rafId = requestAnimationFrame(playbackTick);
+    }
+
+    function openPreflightModal() {
+      if (!state.clips.length) return showNotif('Add clips before exporting', 'warning');
+      const usedMedia = new Set(state.clips.map(c => c.mediaId)).size;
+      const checks = [
+        { ok: true, text: `Resolution & RAM: ${state.width}×${state.height} @ ${state.fps}fps (${state.lowMemoryMode ? 'Eco RAM Safe' : 'HD Mode'})` },
+        { ok: usedMedia === state.media.length, text: `Asset Coverage: ${usedMedia}/${state.media.length} uploaded assets included` },
+        { ok: !!state.audio.buffer, text: state.audio.buffer ? `Audio: ${state.audio.name} (1.0s smooth fade-out)` : 'Audio: Silent (no track loaded)' },
+        { ok: true, text: `Total Duration: ${getTotalDuration().toFixed(2)}s • 0 Watermarks` }
+      ];
+      document.getElementById('preflight-checks').innerHTML = checks.map(c =>
+        `<div class="flex items-center gap-2 p-2 rounded-lg surf-card border"><span class="${c.ok ? 'text-emerald-400' : 'text-amber-400'} font-bold">${c.ok ? '✓' : '!'}</span><span>${c.text}</span></div>`
+      ).join('');
+      document.getElementById('preflight-modal').classList.remove('hidden');
+    }
+    function closePreflightModal() { document.getElementById('preflight-modal').classList.add('hidden'); }
+
+    async function confirmAndStartExport() {
+      closePreflightModal();
+      const candidates = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      const mimeType = (typeof MediaRecorder !== 'undefined') ? (candidates.find(m => MediaRecorder.isTypeSupported(m)) || '') : null;
+      if (mimeType === null || typeof canvas.captureStream !== 'function') {
+        return showNotif('Export requires Chrome, Brave, Edge, or Safari 14.5+', 'error');
+      }
+
+      stopPlayback();
+      state.isExporting = true;
+      state.currentTime = 0;
+      exportChunks = [];
+      document.getElementById('export-modal').classList.remove('hidden');
+
+      try {
+        if ('wakeLock' in navigator) wakeLockSentinel = await navigator.wakeLock.request('screen').catch(() => null);
+        const tracks = [...canvas.captureStream(state.fps).getVideoTracks()];
+        const ctxA = ensureAudioCtx();
+        if (ctxA && state.audio.buffer && ctxA.createMediaStreamDestination) {
+          exportDestNode = ctxA.createMediaStreamDestination();
+          tracks.push(...exportDestNode.stream.getAudioTracks());
+        }
+        const opts = { videoBitsPerSecond: state.lowMemoryMode ? 2800000 : 5000000 };
+        if (mimeType) opts.mimeType = mimeType;
+        mediaRecorder = new MediaRecorder(new MediaStream(tracks), opts);
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size) exportChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          if (!exportChunks.length) return;
+          const isMp4 = (mediaRecorder.mimeType || '').includes('mp4');
+          const blob = new Blob(exportChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+          exportChunks = [];
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${state.brand.siteName.replace(/\s+/g, '_')}_${state.aspectRatio.replace(':', 'x')}_${Date.now()}.${isMp4 ? 'mp4' : 'webm'}`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showNotif('Video exported cleanly!', 'success');
+        };
+        mediaRecorder.start(400);
+        state.isPlaying = true;
+        startAudioFrom(0, exportDestNode);
+        lastFrameTs = performance.now();
+        rafId = requestAnimationFrame(playbackTick);
+      } catch (err) {
+        cancelVideoExport();
+        showNotif(`Export error: ${err.message}`, 'error');
+      }
+    }
+
+    function finishVideoExport() {
+      state.isExporting = false;
+      stopPlayback();
+      if (wakeLockSentinel) { try { wakeLockSentinel.release(); } catch (_) {} wakeLockSentinel = null; }
+      if (exportDestNode && audioGainNode) { try { audioGainNode.disconnect(exportDestNode); } catch (_) {} exportDestNode = null; }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') { try { mediaRecorder.stop(); } catch (_) {} }
+      document.getElementById('export-modal').classList.add('hidden');
+    }
+
+    function cancelVideoExport() {
+      state.isExporting = false; exportChunks = [];
+      stopPlayback();
+      if (wakeLockSentinel) { try { wakeLockSentinel.release(); } catch (_) {} wakeLockSentinel = null; }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') { mediaRecorder.onstop = null; try { mediaRecorder.stop(); } catch (_) {} }
+      document.getElementById('export-modal').classList.add('hidden');
+      showNotif('Export cancelled', 'info');
+    }
+
+    // =========================================================================
+    // 13. INTERACTIONS (SCRUBBING, CANVAS DRAG, KEYBOARD) & BOOTSTRAP
+    // =========================================================================
+    function setupScrubbing(el) {
+      let down = false;
+      const scrub = x => {
+        const rect = document.getElementById('timeline-inner').getBoundingClientRect();
+        state.currentTime = Math.min(1, Math.max(0, (x - rect.left) / rect.width)) * getTotalDuration();
+        if (state.isPlaying) startAudioFrom(state.currentTime);
+        updatePlayheadPosition(); renderFrame(state.currentTime);
+      };
+      el.addEventListener('mousedown', e => { down = true; scrub(e.clientX); });
+      window.addEventListener('mousemove', e => { if (down) scrub(e.clientX); });
+      window.addEventListener('mouseup', () => { down = false; });
+      el.addEventListener('touchstart', e => { down = true; scrub(e.touches[0].clientX); }, { passive: true });
+      el.addEventListener('touchmove', e => { if (down) scrub(e.touches[0].clientX); }, { passive: true });
+      el.addEventListener('touchend', () => { down = false; });
+    }
+
+    function setupCanvasInteractions() {
+      let dragging = false, moved = false, sx = 0, sy = 0, bx = 0, by = 0, target = null;
+      const onDown = (x, y) => {
+        if (state.isExporting || !state.clips.length) return;
+        target = getClipAtTime(state.currentTime)?.clip || state.clips[0];
+        dragging = true; moved = false; sx = x; sy = y; bx = target.focusX || 0; by = target.focusY || 0;
+      };
+      const onMove = (x, y) => {
+        if (!dragging || !target || state.screenLocked) return;
+        const dx = x - sx, dy = y - sy;
+        if (!moved && Math.hypot(dx, dy) > 5) { moved = true; state.selectedClipId = target.id; }
+        if (!moved) return;
+        const rect = canvas.getBoundingClientRect();
+        target.focusX = Math.max(-0.5, Math.min(0.5, +(bx + dx / rect.width).toFixed(2)));
+        target.focusY = Math.max(-0.5, Math.min(0.5, +(by + dy / rect.height).toFixed(2)));
+        syncInspector(); renderFrame(state.currentTime);
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!moved) togglePlay();
+        else pushUndoSnapshot();
+      };
+      canvas.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', e => { if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      canvas.addEventListener('touchmove', e => { if (dragging && !state.screenLocked) { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+      canvas.addEventListener('touchend', onUp);
+
+      window.addEventListener('keydown', e => {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoState(); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redoState(); }
+      });
+    }
+
+    window.addEventListener('resize', () => { drawWaveform(); });
+    window.onload = function () {
+      applyTheme(safeStorage.get('pe_theme', 'dark'));
+      updateBrandSetting('siteName', state.brand.siteName);
+      const savedKey = safeStorage.get('pe_gemini_key', '');
+      if (savedKey) document.getElementById('custom-api-key').value = savedKey;
+      updateApiQuickPill();
+
+      setupScrubbing(document.getElementById('timeline-ruler'));
+      setupScrubbing(document.getElementById('beats-track'));
+      setupScrubbing(document.getElementById('waveform-container'));
+      setupCanvasInteractions();
+
+      setAspectRatio('1:1', false);
+      loadDemoKit();
+    };
+  </script>
+</body>
+</html>
